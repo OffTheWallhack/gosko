@@ -217,7 +217,7 @@ function formDialog({ title, intro, fields, submit, onSubmit, onClose }) {
   const msg = h('p', { class: 'form-msg', role: 'alert' });
   const custom = {};
   const form = h('form', { class: 'dlg-body', novalidate: true },
-    intro && h('p', {}, intro),
+    intro && (typeof intro === 'string' ? h('p', {}, intro) : intro),
     fields.map(f => {
       if (f.type === 'checkbox') return h('label', { class: 'check', 'data-field': f.name }, h('input', { type: 'checkbox', name: f.name, required: f.required, checked: f.checked || f.value }), h('span', {}, f.label));
       if (f.type === 'custom') { const c = f.render(); custom[f.name] = c; return h('div', { class: 'field', 'data-field': f.name }, f.label, c.el, f.hint && h('span', {}, f.hint)); }
@@ -1515,13 +1515,21 @@ function captchaField() {
   }).catch(() => el.replaceChildren(h('p', { class: 'form-msg' }, 'Overenie sa nenačítalo. Obnov stránku.')));
   return { el, value: () => token, reset: () => { token = ''; if (id != null) window.turnstile?.reset(id); }, destroy: () => { if (id != null) window.turnstile?.remove(id); } };
 }
+/* harmonogram dňa z data.js (ev.schedule): stránka eventu, stránka registrácie aj formulár registrácie */
+function scheduleEl(ev, extra = '') {
+  if (!ev.schedule?.length) return null;
+  const day = ev.date ? new Date(ev.date + 'T12:00:00').toLocaleDateString('sk-SK', { weekday: 'long' }) : '';
+  return h('div', { class: 'sched' + (extra ? ' ' + extra : '') },
+    h('p', { class: 'mono sched-h' }, ['Harmonogram', [day, ev.date && fmtDate(ev.date)].filter(Boolean).join(' ')].filter(Boolean).join(' · ')),
+    h('ol', { class: 'sched-list' }, ev.schedule.map(x => h('li', {}, h('span', { class: 'sched-t' }, x.time), h('b', {}, x.what)))));
+}
 const linkTo = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 function registerDialogV2(ev) {
   const minor = v => isMinor(v.birth_date, ev.date, todayIn());
   let captcha = null;
   formDialog({
     title: 'Chcem jazdiť', submit: 'Zaregistrovať sa',
-    intro: `${ev.name}${ev.date ? ', ' + fmtDate(ev.date) : ''}. Po registrácii dostaneš QR pass na vstup.`,
+    intro: [h('p', {}, `${ev.name}${ev.date ? ', ' + fmtDate(ev.date) : ''}. Po registrácii dostaneš QR pass na vstup.`), scheduleEl(ev, 'in-dlg')],
     fields: [
       { name: 'legal_name', label: 'Meno a priezvisko', required: true, max: 60, autocomplete: 'name' },
       { name: 'birth_date', label: 'Dátum narodenia', type: 'date', required: true, hint: 'Podľa veku v deň eventu ťa zaradíme do kategórie. Pod 16 rokov treba súhlas rodiča.' },
@@ -1579,7 +1587,7 @@ function registerDialog(ev) {
   formDialog({
     title: 'Chcem jazdiť', submit: 'Zaregistrovať sa',
     /* potvrdenie e-mailom zatiaľ neposielame (vlastné maily na gosko.sk ešte nemáme): pass dostane človek hneď tu na webe */
-    intro: `${ev.name}${ev.date ? ', ' + fmtDate(ev.date) : ''}${ev.place ? ', ' + ev.place : ''}. Registrácia je zadarmo. Hneď po odoslaní dostaneš svoj vstupný QR kód a nálepku na dosku.`,
+    intro: [h('p', {}, `${ev.name}${ev.date ? ', ' + fmtDate(ev.date) : ''}${ev.place ? ', ' + ev.place : ''}. Registrácia je zadarmo. Hneď po odoslaní dostaneš svoj vstupný QR kód a nálepku na dosku.`), scheduleEl(ev, 'in-dlg')],
     fields: [
       { name: 'name', label: 'Meno alebo prezývka', required: true, max: 40, autocomplete: 'name', value: LSx.get('gosko:reg-me', {}).name },
       { name: 'instagram', label: 'Instagram', max: 40, placeholder: '@tvojmeno', value: LSx.get('gosko:reg-me', {}).instagram },
@@ -1761,6 +1769,7 @@ async function pageEvent(root, id) {
         h('h1', {}, ev.name),
         h('dl', { class: 'evw-facts' }, facts.map(([k, v]) => h('div', {}, h('dt', { class: 'mono' }, k), h('dd', {}, v)))),
         ev.about ? h('p', { class: 'lead' }, ev.about) : null,
+        scheduleEl(ev),
         h('div', { class: 'actions' },
           isNext && ev.registration ? h('button', { class: 'btn primary', type: 'button', onclick: () => registerDialog(ev) }, 'Chcem jazdiť') : null,
           isNext && ev.date ? h('button', { class: 'btn', type: 'button', onclick: () => downloadIcs({ title: ev.name, date: ev.date, place: ev.place }) }, 'Do kalendára') : null,
@@ -2859,6 +2868,7 @@ function pageRegister(root, id) {
   root.append(pageHead('Registrácia', `${ev.name}${ev.date ? ', ' + fmtDate(ev.date) : ''}${ev.place ? ', ' + ev.place : ''}`));
   const open = ev.status === 'next' && ev.registration;
   root.append(h('div', { class: 'wrap page-body' },
+    scheduleEl(ev),
     open ? h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => registerDialog(ev) }, 'Chcem jazdiť'))
       : h('p', { class: 'empty' }, 'Registrácia na tento event nie je otvorená.'),
     h('p', { class: 'note' }, 'Pred registráciou si prečítaj ', h('a', { href: '#/pravidla' }, 'pravidlá'), ' a ', h('a', { href: '#/sukromie' }, 'zásady ochrany osobných údajov'), '.'),

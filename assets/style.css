@@ -3266,3 +3266,14 @@ dialog.srch{width:min(560px,calc(100vw - 24px));margin:9vh auto auto;border-radi
 
 /* telefón: texty na 85 % (všetko v rem sa zmenší naraz) */
 @media (max-width:760px){ html{font-size:85%;-webkit-text-size-adjust:100%;text-size-adjust:100%} }
+
+/* harmonogram dňa (stránka eventu, registrácia, formulár) – v štýle plagátu: čierny štítok s časom + veľký nápis */
+.sched{margin:4px 0 18px;max-width:560px}
+.sched-h{margin:0 0 8px;color:var(--muted-dark)}
+.sched-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sched-list li{display:grid;grid-template-columns:minmax(0,auto) 1fr;align-items:center;gap:10px;padding:6px;border:1px solid rgba(243,235,221,.18);background:rgba(14,13,12,.6);border-radius:var(--r-m,8px)}
+.sched-t{font-family:var(--f-mono);font-size:.8rem;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:6px 10px;background:var(--black);color:var(--cream);border-radius:calc(var(--r-m,8px) - 3px)}
+.sched-list b{font-family:var(--f-display);font-weight:400;text-transform:uppercase;font-size:1.15rem;line-height:1.1;letter-spacing:.01em}
+.sched.in-dlg{margin:0 0 16px}
+.sched.in-dlg .sched-list b{font-size:1rem}
+@media (max-width:340px){.sched-list li{grid-template-columns:1fr;gap:6px}.sched-t{justify-self:start}}
