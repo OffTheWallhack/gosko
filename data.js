@@ -140,6 +140,7 @@ export const EVENTS = [
     lat: null, lng: null,   // súradnice HANGAIRu doplň z Google Maps (zatiaľ nie sú overené)
     about: 'Tretie GOSko je indoor akcia v HANGAIR Bratislava, v sobotu 5. 12. 2026. Game of S.K.A.T.E. v kategóriách Open, U16 a Babská, plus Best Trick. Je to pilot sezóny 2026/27 a štart všetkého, čo príde v roku 2027.',
     registration: true,
+    waiver: 'hangair',   // pri registrácii treba súhlas s vyhlásením HANGAIRu (WAIVERS nižšie)
     /* harmonogram dňa: ukáže sa na stránke eventu aj pri registrácii (po evente môže ostať) */
     schedule: [
       { time: '11:00 – 12:00', what: 'Registrácia na mieste' },
@@ -153,6 +154,28 @@ export const EVENTS = [
     photos: [],
   },
 ];
+
+/* Vyhlásenia o právnej zodpovednosti, ktoré treba odsúhlasiť pri registrácii na event (pole waiver pri evente).
+   Text je prepísaný z papierového tlačiva prevádzkovateľa priestoru. PDF na tlač sú v assets/vyhlasenie/. */
+export const WAIVERS = {
+  hangair: {
+    title: 'Vyhlásenie o právnej zodpovednosti pri ujme na zdraví',
+    owner: 'Hangair s.r.o.',
+    footer: 'Hangair s.r.o., Pri starom letisku 3b, Vajnory, 831 07 Bratislava, IČO: 50788221 · Tel.: +421 903 408 371 · info@hangair.sk · www.hangair.sk',
+    pdf: { adult: 'assets/vyhlasenie/hangair-vyhlasenie-dospely.pdf', guardian: 'assets/vyhlasenie/hangair-vyhlasenie-zakonny-zastupca.pdf' },
+    text: [
+      'Svojím podpisom na tomto dokumente beriem na vedomie, že účasť mojej osoby na športových aktivitách v rámci športového areálu **Hangair**, prevádzkovaného spoločnosťou Hangair s. r. o., so sídlom Pri Starom letisku 3/B, 831 07 Bratislava, IČO: 50788221, zapísaná v Obchodnom registri Okresného súdu Bratislava I, oddiel: Sro, vložka č. 118405/B, (ďalej len ako "**Areál**") je spojená s rizikom úrazu.',
+      'Vzhľadom na charakter športových aktivít uskutočňovaných v Areáli, pri ktorých je riziko zranenia vyhlasujem, že pri ich vykonávaní budem používať zdravý úsudok a vynaložím maximálne úsilie v rámci svojich fyzických a psychických možností a schopností na zamedzenie vzniku zranenia mojej osoby alebo iných zúčastnených. V prípade, že zistím ohrozenie svojho zdravia alebo života, alebo zdravia a života iných zúčastnených, okamžite preruším činnosť a toto zistenie nahlásim najbližšiemu členovi personálu Areálu. Beriem na vedomie všetky riziká jednotlivých športovísk, či možné zranenia známe či neznáme. Zároveň prehlasujem, že budem vykonávať činnosť v rámci pravidiel fair play.',
+      'Som si vedomý/á svojho zdravotného stavu a beriem na seba plnú zodpovednosť za prípadné zranenia, ako napríklad podvrtnutie, či vykĺbenie končatín, zlomeniny, odreniny, a iné úrazy vrátane psychických následkov.',
+      'Svojím podpisom na tomto dokumente zároveň potvrdzujem, že mám viac ako 18 rokov, netrpím žiadnou chorobou, neutrpel/a som žiaden úraz a ani nie som postihnutý/á na žiadnu duševnú alebo inú poruchu, ktoré by mohli nejakým spôsobom obmedziť moju spôsobilosť na športové aktivity v Areáli. Svojim podpisom potvrdzujem, že som dostatočne a primerane fyzicky zdatný/á na predmetnú športovú činnosť.',
+      'Svojím podpisom potvrdzujem, že mám riadne uzatvorené zdravotné poistenie v prípade akéhokoľvek úrazu mojej osoby privodeného v súvislosti so športovaním v Areáli.',
+    ],
+    privacy: '**Spoločnosť Hangair s.r.o. spracúva osobné údaje v súlade s platnými právnymi predpismi na ochranu osobných údajov. Svojím podpisom potvrdzujem, že som sa s nimi oboznámil.** (Pravidlá ochrany osobných údajov spoločnosti Hangair s.r.o. sa nachádzajú aj na webovej stránke hangair.sk v trvalo dostupnej forme v sekcii Na stiahnutie, pri vstupe do priestorov haly a v tlačenej verzii priamo v hale.)',
+    declaration: 'TOTO VYHLÁSENIE O PRÁVNEJ ZODPOVEDNOSTI PRI UJME NA ZDRAVÍ A VYUŽITÍ AUTORSKÝCH PRÁV SOM SI RIADNE PREČÍTAL/A A ROZUMIEM VŠETKÝM JEHO ČASTIAM. SVOJ PODPIS NA TOMTO DOKUMENTE SOM VYKONAL/A SLOBODNE A VÁŽNE, BEZ AKÉHOKOĽVEK NÁTLAKU.',
+    guardian: 'Ja, dolupodpísaný zákonný zástupca, čestne prehlasujem, že ako zákonný zástupca mladistvého som si vedomý/á možného zdravotného rizika a beriem na vedomie všetky možné okolnosti súvisiace s účasťou uvedeného mladistvého na športovaní v rámci Areálu. Oboznámil/a som sa s textom vyhlásenia uvedeným vyššie a týmto podpisom dávam súhlas, aby sa mladistvý tejto aktivity mohol zúčastniť. Možné riziko zranenia beriem na svoju zodpovednosť.',
+    fields: ['Meno a priezvisko', 'Dátum narodenia', 'Adresa trvalého pobytu', 'Telefón', 'Email', 'Kontakt na inú osobu v prípade núdze'],
+  },
+};
 
 /* Partneri. Voliteľné polia (doplníš, až keď ich máš od partnera, nič si nevymýšľame):
      logo:  'img/partners/redbull.svg'   (SVG alebo PNG na priehľadnom pozadí)

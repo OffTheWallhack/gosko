@@ -3278,3 +3278,16 @@ dialog.srch{width:min(560px,calc(100vw - 24px));margin:9vh auto auto;border-radi
 .sched.in-dlg .sched-list b{font-size:1rem}
 .sched-t{text-align:center}
 @media (max-width:340px){.sched-list{grid-template-columns:1fr}.sched-list li{grid-template-columns:1fr;gap:6px}.sched-t{justify-self:start}}
+
+/* vyhlásenie o právnej zodpovednosti */
+.waiver { max-width: 72ch; margin: 1rem 0; }
+.waiver p { line-height: 1.6; }
+.waiver-caps { font-size: .92em; letter-spacing: .02em; opacity: .9; }
+
+/* úprava pavúka v admine */
+.br-pairs { list-style: decimal; padding-left: 1.6rem; display: grid; gap: .5rem; margin: .8rem 0; }
+.br-pairs li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.br-pick { cursor: pointer; }
+.br-pick[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+.br-free { opacity: .45; font-style: italic; }
+.br-picked { border: 1px dashed currentColor; border-radius: 10px; padding: .6rem .8rem; margin: .6rem 0; }
