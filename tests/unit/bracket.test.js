@@ -136,3 +136,26 @@ describe('placements', () => {
     assert.deepEqual(progress(b), { done: 1, total: 3 });
   });
 });
+
+/* úpravy pripraveného pavúka */
+import * as E from '../../assets/bracket.js';
+test('úpravy pavúka: výmena, premenovanie, pridanie, odobratie zachovajú nedotknuté výsledky', () => {
+  let b = E.makeBracket(['A', 'B', 'C', 'D', 'E', 'F'], { shuffle: false });
+  const i = b.rounds[0].findIndex(m => !m.bye), mt = b.rounds[0][i];
+  E.setWinner(b, 0, i, mt.a);
+  const winner = mt.a, loser = mt.b, other = b.riders.find(r => r !== winner && r !== loser);
+  b = E.renameRider(b, winner, winner + '2');
+  assert.equal(E.progress(b).done, 1);
+  b = E.addRider(b, 'G');
+  assert.equal(E.progress(b).done, 1);
+  assert.equal(b.riders.length, 7);
+  b = E.addRider(b, 'H'); b = E.addRider(b, 'I');
+  assert.equal(b.size, 16);
+  assert.equal(E.progress(b).done, 1, 'zväčšenie pavúka nezruší odohraný súboj');
+  b = E.swapRiders(b, 'G', other);
+  assert.ok(b.rounds[0].every(m => m.a || m.b));
+  for (const n of ['I', 'H', 'G']) b = E.removeRider(b, n);
+  assert.equal(b.riders.length, 6);
+  assert.ok(b.rounds[0].every(m => m.a || m.b));
+  assert.throws(() => E.addRider(b, 'a'), /opakuje/);
+});

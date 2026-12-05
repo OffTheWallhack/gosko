@@ -72,7 +72,7 @@ export function mergeEvent(id, base, remote = {}, privacy = {}) {
   const ra = (remote.awards || []).filter(a => a.event_id === id);
   const rawAwards = ra.length ? ra.map(a => ({ name: a.name, rider: a.rider_name, ...(a.rider_id ? { rider_id: a.rider_id } : {}) })) : (base.awards || []).map(a => ({ ...a }));
   const awards = rawAwards.map(a => ({ ...a, rider: displayName(a.rider, privacy) }));
-  const brackets = Object.fromEntries((remote.brackets || []).filter(x => x.event_id === id).map(x => [x.category, x.data]));
+  const brackets = Object.fromEntries((remote.brackets || []).filter(x => x.event_id === id && !x.data?.draft).map(x => [x.category, x.data]));
   const has = Object.values(results).some(l => l.length);
   const status = base.status === 'next' && has ? 'done' : base.status;
   const sticker = base.sticker === 'next' && status === 'done' ? 'band' : base.sticker;

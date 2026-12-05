@@ -167,6 +167,8 @@ jeden hlas). Registrácie, eventy a formuláre idú bez prihlásenia.
 ## Na evente: výsledky a TV
 
 - **Zápis výsledkov:** `#/admin/vysledky`. Vyber event a kategóriu, zapíš jazdcov (alebo ich načítaj z registrácií a check-inu), vytvor pavúk a ťukaním na meno označuj víťazov. Po dohraní klikni „Uložiť výsledky do rebríčka“. Dá sa zapísať aj len poradie bez pavúka.
+- **Príprava pavúka:** zoznam jazdcov sa ukladá priebežne do databázy pre každú kategóriu zvlášť (vidia ho všetci admini, nezmizne pri prepnutí kategórie). Vytvorený pavúk sa dá upraviť tlačidlom „Upraviť pavúk“: ťuknutím na dvoch jazdcov sa vymenia, vybraného jazdca vieš premenovať / nahradiť náhradníkom alebo odobrať, nového pridáš dole. Výsledky súbojov, ktorých sa zmena netýka, ostanú. „Späť na zoznam jazdcov“ vráti pavúk na zoznam.
+- **Vyhlásenie o zodpovednosti:** pri evente `waiver: 'hangair'` sa v registrácii pýta súhlas (dospelý 18+ sám, za mladšieho rodič s menom). Text je v `WAIVERS` v `data.js`, stránka `#/vyhlasenie/hangair`, PDF na tlač v `assets/vyhlasenie/` (pregeneruješ `scripts/build-waiver-pdf.py`). V databáze stĺpce `waiver` a `guardian_name` (`supabase-waiver.sql`), pri check-ine sa ukáže, či je súhlas.
 - **TV mód:** `#/tv/ID-eventu` (napr. `#/tv/bratislava-2`). Otvor na TV alebo notebooku v aute, klikni na ikonu celej obrazovky v pravom hornom rohu. Obrazovka sa každých 5 sekúnd sama obnoví a strieda pavúk, výsledky a rebríček. Keď v admine označíš „Teraz jazdia“, TV ukáže tento súboj veľkým písmom.
 - Bez Supabase sa všetko ukladá len v jednom prehliadači, TV na inom zariadení vtedy zmeny neuvidí.
 

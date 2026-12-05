@@ -128,3 +128,113 @@ export function nextMatch(b, { skipCurrent = false } = {}) {
     }
   return null;
 }
+
+/* ---------- úpravy pripraveného pavúka ----------
+   Pavúk sa dá meniť aj po vytvorení: vymeniť dvoch jazdcov, premenovať/nahradiť jazdca, pridať a odobrať.
+   Všetko ide cez rozloženie 1. kola („sloty“). Po zmene sa výsledky súbojov, ktoré ostali rovnaké
+   (tí istí dvaja jazdci), prenesú späť, takže zmena v jednej časti pavúka nezmaže zvyšok. */
+
+export const slotsOf = b => b.rounds[0].flatMap(mt => [mt.a, mt.b]);
+const pairKey = (x, y) => [x, y].sort().join('\u0000');
+
+export function fromSlots(slots, prev = null) {
+  const size = slots.length;
+  if (size < 2 || (size & (size - 1))) throw new Error('Zlá veľkosť pavúka.');
+  const first = [];
+  for (let k = 0; k < size / 2; k++) first.push({ a: slots[2 * k] ?? null, b: slots[2 * k + 1] ?? null, w: null });
+  if (first.some(mt => !mt.a && !mt.b)) throw new Error('V pavúku je prázdna dvojica.');
+  const rounds = [first];
+  for (let m = size / 4; m >= 1; m /= 2) rounds.push(Array.from({ length: m }, () => ({ a: null, b: null, w: null })));
+  const b = { v: 1, riders: slots.filter(Boolean), size, rounds, current: null };
+  first.forEach((mt, i) => { if (!mt.a || !mt.b) { mt.bye = true; mt.w = mt.a || mt.b; feed(b, 0, i, mt.w); } });
+  if (prev) {
+    const won = new Map();
+    for (const round of prev.rounds) for (const mt of round) if (!mt.bye && mt.a && mt.b && mt.w) won.set(pairKey(mt.a, mt.b), mt.w);
+    const cur = prev.current && prev.rounds[prev.current.r]?.[prev.current.m];
+    for (let r = 0; r < b.rounds.length; r++)
+      for (let m = 0; m < b.rounds[r].length; m++) {
+        const mt = b.rounds[r][m];
+        if (mt.bye || !mt.a || !mt.b) continue;
+        const w = won.get(pairKey(mt.a, mt.b));
+        if (w) setWinner(b, r, m, w);
+        else if (cur && !cur.w && pairKey(cur.a, cur.b) === pairKey(mt.a, mt.b)) b.current = { r, m };
+      }
+  }
+  return b;
+}
+
+const findSlot = (slots, name) => {
+  const i = slots.indexOf(name);
+  if (i < 0) throw new Error(`Jazdec ${name} v pavúku nie je.`);
+  return i;
+};
+
+/* Vymení dvoch jazdcov (aj z rôznych dvojíc). */
+export function swapRiders(b, x, y) {
+  if (x === y) return b;
+  const s = slotsOf(b), i = findSlot(s, x), j = findSlot(s, y);
+  [s[i], s[j]] = [s[j], s[i]];
+  return fromSlots(s, b);
+}
+
+/* Premenuje jazdca všade v pavúku (oprava mena alebo náhradník za neho). Výsledky ostanú. */
+export function renameRider(b, from, to) {
+  const n = String(to).replace(/\s+/g, ' ').trim();
+  if (!n) throw new Error('Napíš meno.');
+  if (n.length > 60) throw new Error('Meno je príliš dlhé.');
+  findSlot(slotsOf(b), from);
+  if (n !== from && b.riders.some(r => r !== from && r.toLocaleLowerCase('sk') === n.toLocaleLowerCase('sk'))) throw new Error(`Meno sa opakuje: ${n}`);
+  const c = JSON.parse(JSON.stringify(b)), f = v => (v === from ? n : v);
+  c.riders = c.riders.map(f);
+  for (const round of c.rounds) for (const mt of round) { mt.a = f(mt.a); mt.b = f(mt.b); mt.w = f(mt.w); }
+  return c;
+}
+
+/* Pridá jazdca: dostane miesto pri jazdcovi s voľným postupom. Keď je pavúk plný, zdvojnásobí sa
+   tak, že doterajšie dvojice ostanú a zmenia sa len na súboje 2. kola. */
+export function addRider(b, name) {
+  const n = String(name).replace(/\s+/g, ' ').trim();
+  if (!n) throw new Error('Napíš meno.');
+  if (b.riders.some(r => r.toLocaleLowerCase('sk') === n.toLocaleLowerCase('sk'))) throw new Error(`Meno sa opakuje: ${n}`);
+  if (b.riders.length >= MAX_RIDERS) throw new Error(`Na pavúk je najviac ${MAX_RIDERS} jazdcov.`);
+  let s = slotsOf(b);
+  if (!s.includes(null)) s = s.flatMap(x => [x, null]);
+  /* voľné miesto: najradšej tam, kde ďalší súboj ešte nie je odohraný, odzadu (nasadení hore ostanú) */
+  const free = [];
+  for (let i = s.length - 1; i >= 0; i--) if (s[i] === null) free.push(i);
+  const nb = fromSlots(s, b);
+  const ok = free.find(i => { const nm = nb.rounds[1]?.[i >> 2]; return !nm || !nm.w; });
+  s[ok ?? free[0]] = n;
+  return fromSlots(s, b);
+}
+
+/* Odoberie jazdca (neprišiel, zranil sa). Súper dostane voľný postup. Keď mal voľný postup on,
+   presunie sa k jeho súperovi jazdec zo susednej dvojice. Ak ostane málo jazdcov, pavúk sa zmenší. */
+export function removeRider(b, name) {
+  let s = slotsOf(b);
+  const i = findSlot(s, name), mate = i ^ 1;
+  if (b.riders.length <= 2) throw new Error('V pavúku musia ostať aspoň 2 jazdci.');
+  s[i] = null;
+  if (s[mate] === null) {
+    const pairs = s.length / 2, me = i >> 1;
+    const order = [...Array(pairs).keys()].filter(p => p !== me).sort((p, q) => (Math.abs(p - me) - Math.abs(q - me)) || ((p ^ me) - (q ^ me)));
+    const donor = order.find(p => s[2 * p] && s[2 * p + 1]);
+    if (donor === undefined) throw new Error('Nie je odkiaľ presunúť jazdca.');
+    s[2 * me] = s[2 * donor + 1]; s[2 * donor + 1] = null;
+  }
+  /* zmenšenie: keď sa jazdci zmestia do polovičného pavúka (každá dvojica má najviac jedného) */
+  while (s.length > 2 && s.every((x, k) => k % 2 === 0 || !x || !s[k - 1])) {
+    const ns = [];
+    for (let k = 0; k < s.length; k += 2) ns.push(s[k] || s[k + 1]);
+    const emptyPair = [...Array(ns.length / 2).keys()].some(p => !ns[2 * p] && !ns[2 * p + 1]);
+    if (emptyPair || ns.filter(Boolean).length < 2) break;
+    s = ns;
+  }
+  return fromSlots(s, b);
+}
+
+/* Znova zamieša jazdcov (len kým sa nič neodohralo). */
+export function reshuffle(b, rng = Math.random) {
+  if (progress(b).done) throw new Error('Niektoré súboje sú už odohrané, zamiešať sa nedá.');
+  return makeBracket(b.riders, { shuffle: true, rng });
+}

@@ -1,8 +1,8 @@
-import { CONFIG, SITE, POINTS, CATEGORIES, EVENTS, PARTNERS, FACTS, PACKAGES, PRODUCTS, SEASONS, SEASON_RULES, RULES, FAQ, RIDER_PRIVACY, RIDERS, PLAN, SKATEPARKS, CREWS, AWARD_POINTS, EVENT_MEDIA, TRICKS, TRICKS_PAGE } from '../data.js';
+import { CONFIG, SITE, POINTS, CATEGORIES, EVENTS, PARTNERS, FACTS, PACKAGES, PRODUCTS, SEASONS, SEASON_RULES, RULES, FAQ, RIDER_PRIVACY, RIDERS, PLAN, SKATEPARKS, CREWS, AWARD_POINTS, EVENT_MEDIA, TRICKS, TRICKS_PAGE, WAIVERS } from '../data.js';
 import { pageTricks, trickTeaser, openSearch } from './extras.js';
 import { buildIndex } from './search.js';
 import { tvScene } from './crt.js';
-import { makeBracket, setWinner, clearWinner, toggleCurrent, isComplete, progress, placements, nextMatch, roundName, cleanNames } from './bracket.js';
+import { makeBracket, setWinner, clearWinner, toggleCurrent, isComplete, progress, placements, nextMatch, roundName, cleanNames, slotsOf, swapRiders, renameRider, addRider, removeRider, reshuffle } from './bracket.js';
 import { mountBoard, MAX_STICKERS, DECKS, GRIPS, WHEELS, TRUCKS, DEFAULT_LOOK, SCENES, stickerCanvas, loadLogo, renderBoardImage,
   DECK_COLORS, GRIP_COLORS, WHEEL_COLORS, TRUCK_COLORS, PIXEL_LEVELS, isHex, lookName, setDeckPhoto, hasDeckPhoto, deckPhoto, photoToPixelArt } from './board.js';
 import { mountBuilder, renderThumb, cleanLayout, slimLayout } from './park.js';
@@ -93,7 +93,7 @@ function applyData() {
     const ra = REMOTE.awards.filter(a => a.event_id === ev.id);
     ev.rawAwards = ra.length ? ra.map(a => ({ name: a.name, rider: a.rider_name })) : base.awards.map(a => ({ ...a }));
     ev.awards = ev.rawAwards.map(a => ({ ...a, rider: displayName(a.rider) }));
-    ev.brackets = Object.fromEntries(REMOTE.brackets.filter(x => x.event_id === ev.id).map(x => [x.category, x.data]));
+    ev.brackets = Object.fromEntries(REMOTE.brackets.filter(x => x.event_id === ev.id && !x.data?.draft).map(x => [x.category, x.data]));
     const has = Object.values(results).some(l => l.length);
     ev.status = base.status === 'next' && has ? 'done' : base.status;
     ev.sticker = base.sticker === 'next' && ev.status === 'done' ? 'band' : base.sticker;
@@ -1584,6 +1584,8 @@ function registerDialogV2(ev) {
 
 function registerDialog(ev) {
   if (V2) return registerDialogV2(ev);
+  const W = ev.waiver ? WAIVERS[ev.waiver] : null;
+  const minorW = v => !!W && (v.category === 'u16' || v.age18 === 'minor');
   formDialog({
     title: 'Chcem jazdiť', submit: 'Zaregistrovať sa',
     /* potvrdenie e-mailom zatiaľ neposielame (vlastné maily na gosko.sk ešte nemáme): pass dostane človek hneď tu na webe */
@@ -1594,15 +1596,28 @@ function registerDialog(ev) {
       { name: 'city', label: 'Mesto', max: 40, value: LSx.get('gosko:reg-me', {}).city },
       { name: 'category', label: 'Kategória', type: 'select', options: CATEGORIES.map(c => ({ value: c.id, label: c.name + (c.note ? ` (${c.note})` : '') })) },
       { name: 'contact', label: 'E-mail alebo telefón', required: true, max: 120, value: LSx.get('gosko:reg-me', {}).contact },
-      { name: 'parent_consent', label: 'Mám súhlas rodiča s účasťou a so zverejnením výsledkov.', type: 'checkbox', showIf: v => v.category === 'u16', requiredIfShown: true },
+      { name: 'parent_consent', label: 'Mám súhlas rodiča s účasťou a so zverejnením výsledkov.', type: 'checkbox', showIf: v => !W && v.category === 'u16', requiredIfShown: true },
+      /* vyhlásenie prevádzkovateľa priestoru (napr. HANGAIR): dospelý súhlasí sám, za mladistvého (pod 18) súhlasí rodič */
+      W ? { name: 'age18', label: 'Vek', type: 'select', showIf: v => v.category !== 'u16', options: [{ value: 'adult', label: 'Mám 18 rokov alebo viac' }, { value: 'minor', label: 'Mám menej ako 18 rokov (súhlasí rodič)' }] } : null,
+      W ? { name: 'guardian_name', label: 'Meno a priezvisko rodiča / zákonného zástupcu', max: 60, showIf: minorW, requiredIfShown: true } : null,
+      W ? { name: 'waiver', type: 'checkbox', showIf: v => !minorW(v), requiredIfShown: true,
+        label: ['Prečítal/a som si ', linkTo('#/vyhlasenie/' + ev.waiver, W.title), ', rozumiem mu, mám viac ako 18 rokov a súhlasím s ním.'] } : null,
+      W ? { name: 'waiver_guardian', type: 'checkbox', showIf: minorW, requiredIfShown: true,
+        label: ['Som rodič alebo zákonný zástupca jazdca. Prečítal/a som si ', linkTo('#/vyhlasenie/' + ev.waiver + '/rodic', W.title), ', súhlasím s účasťou mladistvého na evente a so zverejnením jeho výsledkov. Možné riziko zranenia beriem na svoju zodpovednosť.'] } : null,
       { name: 'newsletter', label: 'Pošlite mi e-mail aj o ďalších GOSko eventoch.', type: 'checkbox' },
       { name: 'gdpr', label: ['Súhlasím, že GOSko použije moje údaje na organizáciu eventu. ', h('a', { href: '#/sukromie', target: '_blank', rel: 'noopener' }, 'Ako narábame s údajmi'), '.'], type: 'checkbox', required: true },
-    ],
+    ].filter(Boolean),
     onSubmit: async v => {
       /* registrácia musí byť v databáze (crew podľa nej robí check-in): keď databáza nejde, radšej chyba než falošný pass */
       if (store.mode !== 'live' && CONFIG.SUPABASE_URL) throw new UserError('Registráciu sa teraz nepodarilo uložiť (databáza nie je dostupná). Skús to o chvíľu znova alebo nám napíš na Instagram @' + SITE.instagram + '.');
       const token = newToken();
-      await store.send('registrations', { event_id: ev.id, token, name: v.name, instagram: v.instagram, city: v.city, category: v.category, contact: v.contact, parent_consent: !!v.parent_consent });
+      const minor = minorW(v);
+      if (W && !(minor ? v.waiver_guardian : v.waiver)) throw new UserError('Bez súhlasu s vyhlásením o právnej zodpovednosti sa registrovať nedá.');
+      if (W && minor && !v.guardian_name) throw new UserError('Napíš meno rodiča alebo zákonného zástupcu.');
+      const row = { event_id: ev.id, token, name: v.name, instagram: v.instagram, city: v.city, category: v.category, contact: v.contact,
+        parent_consent: W ? (minor && !!v.waiver_guardian) : !!v.parent_consent };
+      if (W) { row.waiver = `${ev.waiver}:${minor ? 'guardian' : 'adult'}`; if (minor) row.guardian_name = v.guardian_name.replace(/\s+/g, ' ').trim().slice(0, 60); }
+      await store.send('registrations', row);
       if (v.newsletter && isEmail(v.contact)) store.subscribe(v.contact, 'registracia').catch(() => {});
       LSx.set('gosko:reg-me', { name: v.name, instagram: v.instagram, city: v.city, contact: v.contact });
       const pass = { token, eventId: ev.id, event: ev.name, date: ev.date, name: v.name, category: v.category, created: Date.now() };
@@ -1738,6 +1753,10 @@ async function pageEvent(root, id) {
       h('div', { class: 'br-scroll' }, bracketEl(ev.brackets[c.id], { name: displayName })))));
     put(body, sec('vysledky', 'Výsledky', res));
   }
+  if (ev.waiver && WAIVERS[ev.waiver] && ev.status === 'next') put(body, sec('vyhlasenie', 'Vyhlásenie',
+    h('p', {}, `Pri registrácii treba súhlasiť s dokumentom „${WAIVERS[ev.waiver].title}“ od ${WAIVERS[ev.waiver].owner}. Dospelý (18+) súhlasí sám, za mladistvého súhlasí rodič alebo zákonný zástupca.`),
+    h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: '#/vyhlasenie/' + ev.waiver }, 'Prečítať vyhlásenie')),
+    waiverButtons(ev.waiver)));
   if (ev.photos?.length) put(body, sec('fotky', 'Fotky', photoGrid(ev.photos), SITE.photoCredit ? h('p', { class: 'note' }, `Foto: ${SITE.photoCredit}`) : null));
   const videos = [ev.video?.youtubeId && videoEmbed(ev.video.youtubeId, `${ev.name}: video`), ...(ev.videos || []).map(v => videoEmbed(v, `${ev.name}: video`))].filter(Boolean);
   const community = h('div', { class: 'community' });
@@ -2965,6 +2984,9 @@ async function checkinView(token, box) {
   const ev = EVENTS.find(e => e.id === r.event_id);
   const info = [h('p', { class: 'ci-name wide' }, r.name), h('p', {}, [catName(r.category), r.instagram, r.city].filter(Boolean).join(', ')), h('p', { class: 'cond' }, ev ? ev.name : r.event_id)];
   if (r.category === 'u16') info.push(h('p', { class: r.parent_consent ? 'ci-ok-txt' : 'ci-warn' }, r.parent_consent ? 'Súhlas rodiča: áno' : 'POZOR: chýba súhlas rodiča'));
+  if (ev?.waiver) info.push(h('p', { class: r.waiver ? 'ci-ok-txt' : 'ci-warn' }, r.waiver
+    ? 'Vyhlásenie: odsúhlasené ' + (String(r.waiver).endsWith(':guardian') ? `rodičom${r.guardian_name ? ' (' + r.guardian_name + ')' : ''}` : 'jazdcom (18+)')
+    : 'Vyhlásenie: online neodsúhlasené, nech podpíše papier'));
   if (r.checked_in_at) { box.replaceChildren(h('div', { class: 'ci ci-warn-box' }, h('p', { class: 'wide' }, 'Už zapísaný'), info, h('p', {}, 'Prišiel o ' + new Date(r.checked_in_at).toLocaleTimeString('sk', { hour: '2-digit', minute: '2-digit' })))); return; }
   const confirm = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     confirm.disabled = true;
@@ -3113,6 +3135,43 @@ const TEAM = [
   { name: 'Radoslav „Piry“ Pirožek', ini: 'RP', role: 'Studnica hypotéz', links: [['@studnicahypotez', 'https://www.instagram.com/studnicahypotez/']] },
   { name: 'Jakub Sluka', ini: 'JS', role: '3Style Academy, partner a jazdec', links: [['@3styleacademy.eu', 'https://www.instagram.com/3styleacademy.eu/'], ['Profil jazdca', '#/jazdec/jakub-sluka']] },
 ];
+
+/* ---------- vyhlásenie o právnej zodpovednosti (text z data.js WAIVERS, PDF na tlač) ---------- */
+const mdBold = t => String(t).split(/\*\*(.+?)\*\*/).map((x, i) => (i % 2 ? h('b', {}, x) : x));
+function waiverButtons(id) {
+  const w = WAIVERS[id];
+  return h('div', { class: 'actions' },
+    h('a', { class: 'btn', href: w.pdf.adult, target: '_blank', rel: 'noopener', download: '' }, 'PDF pre dospelého'),
+    h('a', { class: 'btn', href: w.pdf.guardian, target: '_blank', rel: 'noopener', download: '' }, 'PDF pre rodiča (mladistvý)'));
+}
+function pageWaiver(root, id, who) {
+  const w = WAIVERS[id];
+  if (!w) return pageNotFound(root);
+  const evs = EVENTS.filter(e => e.waiver === id && e.status === 'next');
+  root.append(pageHead(w.title, `${w.owner}${evs.length ? ' · platí pre ' + evs.map(e => e.name).join(', ') : ''}`));
+  let mode = who === 'rodic' ? 'guardian' : 'adult';
+  const box = h('div');
+  const render = () => {
+    box.replaceChildren(
+      h('div', { class: 'chips' }, [['adult', 'Dospelý jazdec (18+)'], ['guardian', 'Rodič za mladistvého']].map(([k, l]) =>
+        h('button', { type: 'button', class: 'chip', 'aria-pressed': String(mode === k), onclick: () => { mode = k; render(); } }, l))),
+      h('article', { class: 'waiver' },
+        h('h2', { class: 'wide sub' }, w.title),
+        w.text.map(t => h('p', {}, mdBold(t))),
+        h('p', {}, mdBold(w.privacy)),
+        h('p', { class: 'waiver-caps' }, w.declaration),
+        mode === 'guardian' ? [h('h3', {}, 'Vyhlásenie zákonného zástupcu'), h('p', {}, w.guardian)] : null,
+        h('p', { class: 'note' }, mode === 'guardian'
+          ? 'Za jazdca mladšieho ako 18 rokov súhlasí rodič alebo zákonný zástupca. Pri registrácii na webe zaškrtne súhlas a napíše svoje meno.'
+          : 'Dospelý jazdec (18+) súhlasí sám. Pri registrácii na webe stačí zaškrtnúť súhlas.'),
+        h('p', { class: 'note' }, 'Údaje do tlačiva: ' + w.fields.join(', ') + '.')),
+      waiverButtons(id),
+      h('p', { class: 'note' }, w.footer));
+  };
+  render();
+  root.append(h('div', { class: 'wrap page-body' }, box,
+    evs.length ? h('div', { class: 'actions' }, evs.map(e => h('a', { class: 'btn primary', href: '#/event/' + e.id }, e.name))) : null));
+}
 
 function pageRules(root) {
   const any = RULES.length > 0 || FAQ.length > 0;
@@ -3302,10 +3361,28 @@ async function pageAdminResults(root, eventId) {
     put(body, h('p', { class: 'more' }, h('a', { class: 'btn', href: '#/admin' }, 'Späť do adminu')));
     return;
   }
-  let cat = 'open', bracket = null, draft = [], note = '', drawMode = 'random';
+  let cat = 'open', bracket = null, draft = [], note = '', drawMode = 'random', editing = false, picked = null;
   const view = h('div'); put(body, view);
   const clone = o => JSON.parse(JSON.stringify(o));
-  const loadBracket = () => { bracket = ev.brackets?.[cat] ? clone(ev.brackets[cat]) : null; };
+  /* rozpracovaný zoznam jazdcov (pred vytvorením pavúka) sa ukladá do databázy ako „kategória-draft“,
+     takže nezmizne pri prepnutí kategórie ani na inom telefóne iného admina; verejne sa nezobrazuje */
+  const DRAFT = c => c + '-draft';
+  const drafts = Object.fromEntries(REMOTE.brackets.filter(x => x.event_id === ev.id && x.data?.draft).map(x => [x.category.replace(/-draft$/, ''), x.data]));
+  const loadBracket = () => {
+    bracket = ev.brackets?.[cat] ? clone(ev.brackets[cat]) : null;
+    draft = [...(drafts[cat]?.riders || [])]; drawMode = drafts[cat]?.drawMode || 'random'; editing = false; picked = null;
+  };
+  let draftTimer = null;
+  const saveDraft = () => {
+    drafts[cat] = { v: 1, draft: true, riders: [...draft], drawMode };
+    const c = cat, data = clone(drafts[cat]);
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(async () => {
+      try { if (data.riders.length) await store.saveBracket(ev.id, DRAFT(c), data); else await store.deleteBracket(ev.id, DRAFT(c)); }
+      catch (err) { failed(err); }
+    }, 400);
+  };
+  const dropDraft = async () => { delete drafts[cat]; clearTimeout(draftTimer); try { await store.deleteBracket(ev.id, DRAFT(cat)); } catch (err) { console.error(err); } };
   const say = m => { note = m; const el = view.querySelector('.res-note'); if (el) el.textContent = m; };
   const failed = err => { if (!(err instanceof UserError)) console.error(err); say(err instanceof UserError ? err.message : 'Nepodarilo sa uložiť. Skús znova.'); };
   const same = s => s.toLocaleLowerCase('sk');
@@ -3329,14 +3406,14 @@ async function pageAdminResults(root, eventId) {
     const add = () => {
       const v = input.value.replace(/\s+/g, ' ').trim(); if (!v) return;
       if (draft.some(x => same(x) === same(v))) { say('Toto meno tam už je.'); return; }
-      draft.push(v); note = ''; render(); view.querySelector('.res-add input')?.focus();
+      draft.push(v); note = ''; saveDraft(); render(); view.querySelector('.res-add input')?.focus();
     };
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     const bulk = h('textarea', { rows: 4, placeholder: 'Jedno meno na riadok', 'aria-label': 'Zoznam jazdcov' });
     const addBulk = () => {
       let added = 0;
       for (const line of bulk.value.split('\n')) { const v = line.replace(/\s+/g, ' ').trim(); if (v && !draft.some(x => same(x) === same(v))) { draft.push(v); added++; } }
-      note = added ? `Pridaných ${added}.` : 'Nič nové na pridanie.'; render();
+      note = added ? `Pridaných ${added}.` : 'Nič nové na pridanie.'; if (added) saveDraft(); render();
     };
     const importRegs = async () => {
       let rows = [];
@@ -3346,11 +3423,11 @@ async function pageAdminResults(root, eventId) {
       if (!use.length) { say('Pre túto kategóriu nie sú žiadne registrácie.'); return; }
       let added = 0;
       for (const r of use) { const n = String(r.name).replace(/\s+/g, ' ').trim(); if (n && !draft.some(x => same(x) === same(n))) { draft.push(n); added++; } }
-      note = arrived.length ? `Pridaných ${added} jazdcov, ktorí prišli.` : `Nikto ešte nie je zapísaný ako prítomný, pridal som ${added} registrovaných.`; render();
+      note = arrived.length ? `Pridaných ${added} jazdcov, ktorí prišli.` : `Nikto ešte nie je zapísaný ako prítomný, pridal som ${added} registrovaných.`; if (added) saveDraft(); render();
     };
     const create = async () => {
       try { bracket = makeBracket(draft, { shuffle: drawMode === 'random' }); } catch (err) { say(err.message); return; }
-      if (await persist()) render();
+      if (await persist()) { await dropDraft(); draft = []; note = 'Pavúk je pripravený. Dá sa ešte upravovať tlačidlom „Upraviť pavúk“.'; render(); }
     };
     const manual = h('textarea', { rows: 6, placeholder: 'Jedno meno na riadok, od 1. miesta', 'aria-label': 'Poradie jazdcov' });
     const saveManual = async () => {
@@ -3360,12 +3437,14 @@ async function pageAdminResults(root, eventId) {
     };
     return h('section', { class: 'admin-sec' },
       h('h2', { class: 'wide sub' }, 'Pavúk'),
-      h('p', { class: 'note' }, 'Zapíš jazdcov, vytvor pavúk a ťukaním na meno označuj víťazov. Pavúk sa ukladá po každom ťuknutí a je vidieť aj na TV.'),
-      draft.length ? h('ul', { class: 'draft' }, draft.map((n, i) => h('li', {}, h('span', { class: 'cond' }, `${i + 1}.`), n, h('button', { type: 'button', class: 'x-mini', 'aria-label': `Odstrániť ${n}`, onclick: () => { draft.splice(i, 1); render(); } }, '✕')))) : h('p', { class: 'empty' }, 'Zatiaľ žiadni jazdci.'),
+      h('p', { class: 'note' }, 'Zapíš jazdcov, vytvor pavúk a ťukaním na meno označuj víťazov. Zoznam aj pavúk sa ukladajú priebežne (vidia ich všetci admini, nezmiznú pri prepnutí kategórie) a pavúk je vidieť aj na TV.'),
+      draft.length ? h('ul', { class: 'draft' }, draft.map((n, i) => h('li', {}, h('span', { class: 'cond' }, `${i + 1}.`), n,
+        i > 0 ? h('button', { type: 'button', class: 'x-mini', 'aria-label': `Posunúť ${n} vyššie`, onclick: () => { [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; saveDraft(); render(); } }, '↑') : null,
+        h('button', { type: 'button', class: 'x-mini', 'aria-label': `Odstrániť ${n}`, onclick: () => { draft.splice(i, 1); saveDraft(); render(); } }, '✕')))) : h('p', { class: 'empty' }, 'Zatiaľ žiadni jazdci.'),
       h('div', { class: 'res-add' }, input, h('button', { class: 'btn small', type: 'button', onclick: add }, 'Pridať')),
       h('details', { class: 'res-more' }, h('summary', {}, 'Vložiť viac mien naraz'), bulk, h('button', { class: 'btn small', type: 'button', onclick: addBulk }, 'Pridať zo zoznamu')),
       h('div', { class: 'actions' }, h('button', { class: 'btn small', type: 'button', onclick: importRegs }, 'Načítať z registrácií a check-inu')),
-      h('label', { class: 'res-field' }, 'Losovanie', h('select', { onchange: e => { drawMode = e.target.value; } },
+      h('label', { class: 'res-field' }, 'Losovanie', h('select', { onchange: e => { drawMode = e.target.value; if (draft.length) saveDraft(); } },
         h('option', { value: 'random', selected: drawMode === 'random' }, 'Náhodné losovanie'), h('option', { value: 'order', selected: drawMode === 'order' }, 'Podľa poradia v zozname (prvý je najlepšie nasadený)'))),
       h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', disabled: draft.length < 2, onclick: create }, `Vytvoriť pavúk (${draft.length})`)),
       h('details', { class: 'res-more' }, h('summary', {}, 'Alebo zapíš len poradie, bez pavúka'), manual, h('button', { class: 'btn small', type: 'button', onclick: saveManual }, 'Uložiť poradie')));
@@ -3385,14 +3464,64 @@ async function pageAdminResults(root, eventId) {
       if (!confirm('Zmazať pavúk? Uložené výsledky ostanú.')) return;
       try { await store.deleteBracket(ev.id, cat); bracket = null; const nb = { ...ev.brackets }; delete nb[cat]; ev.brackets = nb; note = 'Pavúk zmazaný.'; render(); } catch (err) { failed(err); }
     };
+    const backToList = async () => {
+      if (!confirm('Vrátiť pavúk späť na zoznam jazdcov? Odohrané súboje v pavúku sa stratia, uložené výsledky v rebríčku ostanú.')) return;
+      const list = slotsOf(bracket).filter(Boolean);
+      try { await store.deleteBracket(ev.id, cat); } catch (err) { failed(err); return; }
+      const nb = { ...ev.brackets }; delete nb[cat]; ev.brackets = nb;
+      bracket = null; draft = list; drawMode = 'order'; saveDraft(); note = 'Pavúk je späť ako zoznam. Uprav ho a vytvor pavúk znova.'; render();
+    };
+    if (editing) return bracketEditMode(pr);
     return h('section', { class: 'admin-sec' },
       h('h2', { class: 'wide sub' }, 'Pavúk'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary small', type: 'button', onclick: () => { editing = true; picked = null; note = ''; render(); } }, 'Upraviť pavúk'),
+        h('button', { class: 'btn small', type: 'button', onclick: backToList }, 'Späť na zoznam jazdcov')),
       h('p', { class: 'note' }, done ? 'Pavúk je dohraný.' : `Odohrané ${pr.done} z ${pr.total} súbojov.${nm ? ` Ďalší súboj: ${nm.match.a} proti ${nm.match.b} (${roundName(bracket.rounds[nm.r].length)}).` : ''}`),
       h('div', { class: 'br-scroll' }, el),
       done ? h('div', { class: 'res-done' },
         h('p', {}, saved ? 'Výsledky z tohto pavúka sú uložené v rebríčku.' : 'Pavúk je hotový. Uložením sa výsledky započítajú do rebríčka.'),
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', disabled: saved, onclick: saveRes }, saved ? 'Uložené' : 'Uložiť výsledky do rebríčka'))) : null,
       h('div', { class: 'actions' }, h('button', { class: 'btn small', type: 'button', onclick: del }, 'Zmazať pavúk')));
+  }
+
+  /* úprava pripraveného pavúka: dvojice 1. kola, výmena ťuknutím na dvoch jazdcov, premenovanie, pridanie, odobratie */
+  function bracketEditMode(pr) {
+    const apply = async (fn, msg) => {
+      let nb; try { nb = fn(bracket); } catch (err) { say(err.message); return; }
+      const before = pr.done; bracket = nb; picked = null;
+      if (await persist()) { const lost = before - progress(bracket).done; note = msg + (lost > 0 ? ` Zrušené odohrané súboje: ${lost}.` : ''); render(); }
+    };
+    const tap = name => {
+      if (!picked) { picked = name; note = `Vybraný: ${name}. Ťukni na ďalšieho jazdca a vymenia sa, alebo použi tlačidlá nižšie.`; render(); return; }
+      if (picked === name) { picked = null; note = ''; render(); return; }
+      const a = picked; apply(b => swapRiders(b, a, name), `Vymenení: ${a} a ${name}.`);
+    };
+    const s = slotsOf(bracket), pairs = [];
+    for (let k = 0; k < s.length; k += 2) pairs.push([s[k], s[k + 1]]);
+    const who = n => n
+      ? h('button', { type: 'button', class: 'chip br-pick', 'aria-pressed': String(picked === n), onclick: () => tap(n) }, n)
+      : h('span', { class: 'chip br-free' }, 'voľný postup');
+    const renameIn = h('input', { type: 'text', maxlength: 60, placeholder: 'Nové meno alebo náhradník', 'aria-label': 'Nové meno', value: picked || '' });
+    const addIn = h('input', { type: 'text', maxlength: 60, placeholder: 'Meno jazdca', 'aria-label': 'Pridať jazdca' });
+    const doAdd = () => { const n = addIn.value; apply(b => addRider(b, n), `Pridaný: ${n.trim()}.`); };
+    addIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+    return h('section', { class: 'admin-sec br-edit' },
+      h('h2', { class: 'wide sub' }, 'Úprava pavúka'),
+      h('p', { class: 'note' }, 'Ťukni na jazdca a potom na iného: vymenia si miesta. Výsledky súbojov, ktorých sa zmena netýka, ostanú. Všetko sa hneď ukladá.'),
+      h('ol', { class: 'br-pairs' }, pairs.map(([a, b]) => h('li', {}, who(a), h('span', { class: 'cond' }, 'vs'), who(b)))),
+      picked ? h('div', { class: 'br-picked' },
+        h('p', {}, h('b', {}, picked), ': oprava mena alebo náhradník (výsledky mu ostanú)'),
+        h('div', { class: 'res-add' }, renameIn, h('button', { class: 'btn small', type: 'button', onclick: () => { const from = picked, to = renameIn.value; apply(b => renameRider(b, from, to), `Premenované: ${from} → ${to.trim()}.`); } }, 'Uložiť meno')),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn small', type: 'button', onclick: () => { const n = picked; if (confirm(`Odobrať ${n} z pavúka? Jeho súper dostane voľný postup.`)) apply(b => removeRider(b, n), `Odobraný: ${n}.`); } }, 'Odobrať z pavúka'),
+          h('button', { class: 'btn small', type: 'button', onclick: () => { picked = null; note = ''; render(); } }, 'Zrušiť výber'))) : null,
+      h('h3', {}, 'Pridať jazdca'),
+      h('div', { class: 'res-add' }, addIn, h('button', { class: 'btn small', type: 'button', onclick: doAdd }, 'Pridať')),
+      h('p', { class: 'note' }, 'Nový jazdec ide k niekomu s voľným postupom. Keď je pavúk plný, zväčší sa a doterajšie dvojice ostanú.'),
+      h('div', { class: 'actions' },
+        !pr.done ? h('button', { class: 'btn small', type: 'button', onclick: () => { if (confirm('Zamiešať všetkých jazdcov znova?')) apply(b => reshuffle(b), 'Zamiešané znova.'); } }, 'Zamiešať znova') : null,
+        h('button', { class: 'btn primary', type: 'button', onclick: () => { editing = false; picked = null; note = 'Úpravy sú uložené.'; render(); } }, 'Hotovo')),
+      h('details', { class: 'res-more' }, h('summary', {}, 'Náhľad pavúka'), h('div', { class: 'br-scroll' }, bracketEl(bracket, { name: x => x }))));
   }
 
   function savedResultsEl() {
@@ -3426,7 +3555,11 @@ async function pageAdminResults(root, eventId) {
     put(view,
       h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/admin/vysledky' }, 'Iný event'), h('a', { class: 'btn', href: '#/tv/' + ev.id, target: '_blank', rel: 'noopener' }, 'TV mód')),
       h('h2', { class: 'wide sub' }, 'Kategória'),
-      h('div', { class: 'chips' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(c.id === cat), onclick: () => { cat = c.id; draft = []; note = ''; loadBracket(); render(); } }, c.name))),
+      h('div', { class: 'chips' }, CATEGORIES.map(c => {
+        const b = ev.brackets?.[c.id], d = drafts[c.id]?.riders?.length;
+        const tag = b ? (isComplete(b) ? ' · dohraný' : ' · pavúk') : d ? ` · ${d} v zozname` : '';
+        return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(c.id === cat), onclick: () => { cat = c.id; note = ''; loadBracket(); render(); } }, c.name + tag);
+      })),
       h('p', { class: 'form-msg res-note', role: 'status' }, note),
       bracket ? bracketEditor() : setupEditor(),
       savedResultsEl(),
@@ -3765,6 +3898,7 @@ const ROUTES = [
   [/^#\/admin\/scan$/, pageScan, ''],
   [/^#\/admin\/vysledky(?:\/([\w-]+))?$/, pageAdminResults, ''],
   [/^#\/pravidla$/, pageRules, 'pravidla'],
+  [/^#\/vyhlasenie\/([\w-]+)(?:\/(rodic))?$/, pageWaiver, 'eventy'],
   [/^#\/o-nas$/, pageAbout, 'o-nas'],
   [/^#\/komunita$/, pageCommunity, 'komunita'],
   [/^#\/trik-tyzdna$/, pageTrick, 'komunita'],
