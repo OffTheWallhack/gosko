@@ -159,3 +159,23 @@ test('úpravy pavúka: výmena, premenovanie, pridanie, odobratie zachovajú ned
   assert.ok(b.rounds[0].every(m => m.a || m.b));
   assert.throws(() => E.addRider(b, 'a'), /opakuje/);
 });
+
+describe('skóre súboja', () => {
+  test('zapíše, opraví formát, zmaže a zruší sa s víťazom', async () => {
+    const { setScore, swapRiders } = await import('../../assets/bracket.js');
+    const b = makeBracket(names(4), { shuffle: false });
+    assert.throws(() => setScore(b, 0, 0, '5-3'), /víťaza/);
+    setWinner(b, 0, 0, b.rounds[0][0].a);
+    setScore(b, 0, 0, ' 5:3 ');
+    assert.equal(b.rounds[0][0].s, '5-3');
+    assert.throws(() => setScore(b, 0, 0, 'päť'), /5-3/);
+    setScore(b, 0, 0, '');
+    assert.equal(b.rounds[0][0].s, undefined);
+    setScore(b, 0, 0, '5-1');
+    /* úprava inej časti pavúka skóre nezmaže */
+    const nb = swapRiders(b, b.rounds[0][1].a, b.rounds[0][1].b);
+    assert.equal(nb.rounds[0][0].s, '5-1');
+    clearWinner(b, 0, 0);
+    assert.equal(b.rounds[0][0].s, undefined);
+  });
+});

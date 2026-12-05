@@ -485,7 +485,10 @@ button.br-side:hover{background:rgba(243,235,221,.12)}
 .br-side.empty{color:#7a7166;font-weight:500;font-style:italic}
 .br-side small{font-weight:500;color:var(--muted-dark);font-size:.75em}
 .br-match.bye .br-side{font-weight:600;color:var(--muted-dark)}
-.br-tick{font-weight:900}
+.br-tick{font-weight:900;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.br-score{font-family:var(--f-mono);font-size:.85em;font-weight:700;letter-spacing:.03em;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.35)}
+.br-scores{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+.br-sl{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-dark)}
 .br-match.current{border-color:var(--cream);box-shadow:0 0 0 3px var(--red),3px 3px 0 rgba(0,0,0,.5);animation:brpulse 1.6s ease-in-out infinite}
 .br-live{position:absolute;top:-11px;left:8px;z-index:1;padding:1px 9px;background:var(--red);color:var(--cream);font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
 .br-tools{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-top:1px solid var(--line-dark)}
