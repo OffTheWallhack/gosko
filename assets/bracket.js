@@ -3,7 +3,7 @@
 
    bracket = { v: 1, riders: [...], size: 8, current: null | { r, m },
                rounds: [ [ { a, b, w, bye? }, ... ], ... ] }
-   a, b = mená jazdcov (null = ešte nie je známy), w = víťaz súboja. */
+   a, b = mená jazdcov (null = ešte nie je známy), w = víťaz súboja, s = skóre súboja (napr. „5-3“, nepovinné). */
 
 export const MAX_RIDERS = 64;
 
@@ -63,6 +63,7 @@ export function clearWinner(b, r, m) {
   const mt = b.rounds[r][m];
   if (mt.bye || !mt.w) return b;
   mt.w = null;
+  delete mt.s;
   if (r + 1 < b.rounds.length) {
     const nm = b.rounds[r + 1][m >> 1];
     nm[slot(m)] = null;
@@ -82,6 +83,19 @@ export function setWinner(b, r, m, name) {
   mt.w = name;
   feed(b, r, m, name);
   if (b.current && b.current.r === r && b.current.m === m) b.current = null;
+  return b;
+}
+
+/* Skóre súboja (napr. „5-3“). Dá sa zapísať len pri súboji s víťazom; prázdne skóre ho zmaže. */
+export const SCORES = ['5-0', '5-1', '5-2', '5-3', '5-4'];
+export function setScore(b, r, m, score) {
+  const mt = b.rounds[r][m];
+  if (mt.bye) throw new Error('Tento súboj je voľný postup.');
+  if (!mt.w) throw new Error('Najprv označ víťaza.');
+  const v = String(score ?? '').replace(/\s+/g, '').replace(/[:–—]/g, '-');
+  if (!v) { delete mt.s; return b; }
+  if (!/^\d{1,2}-\d{1,2}$/.test(v)) throw new Error('Skóre zapíš ako 5-3.');
+  mt.s = v;
   return b;
 }
 
@@ -149,14 +163,14 @@ export function fromSlots(slots, prev = null) {
   first.forEach((mt, i) => { if (!mt.a || !mt.b) { mt.bye = true; mt.w = mt.a || mt.b; feed(b, 0, i, mt.w); } });
   if (prev) {
     const won = new Map();
-    for (const round of prev.rounds) for (const mt of round) if (!mt.bye && mt.a && mt.b && mt.w) won.set(pairKey(mt.a, mt.b), mt.w);
+    for (const round of prev.rounds) for (const mt of round) if (!mt.bye && mt.a && mt.b && mt.w) won.set(pairKey(mt.a, mt.b), { w: mt.w, s: mt.s });
     const cur = prev.current && prev.rounds[prev.current.r]?.[prev.current.m];
     for (let r = 0; r < b.rounds.length; r++)
       for (let m = 0; m < b.rounds[r].length; m++) {
         const mt = b.rounds[r][m];
         if (mt.bye || !mt.a || !mt.b) continue;
         const w = won.get(pairKey(mt.a, mt.b));
-        if (w) setWinner(b, r, m, w);
+        if (w) { setWinner(b, r, m, w.w); if (w.s) mt.s = w.s; }
         else if (cur && !cur.w && pairKey(cur.a, cur.b) === pairKey(mt.a, mt.b)) b.current = { r, m };
       }
   }

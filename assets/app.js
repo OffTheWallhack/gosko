@@ -2,7 +2,7 @@ import { CONFIG, SITE, POINTS, CATEGORIES, EVENTS, PARTNERS, FACTS, PACKAGES, PR
 import { pageTricks, trickTeaser, openSearch } from './extras.js';
 import { buildIndex } from './search.js';
 import { tvScene } from './crt.js';
-import { makeBracket, setWinner, clearWinner, toggleCurrent, isComplete, progress, placements, nextMatch, roundName, cleanNames, slotsOf, swapRiders, renameRider, addRider, removeRider, reshuffle } from './bracket.js';
+import { makeBracket, setWinner, clearWinner, setScore, SCORES, toggleCurrent, isComplete, progress, placements, nextMatch, roundName, cleanNames, slotsOf, swapRiders, renameRider, addRider, removeRider, reshuffle } from './bracket.js';
 import { mountBoard, MAX_STICKERS, DECKS, GRIPS, WHEELS, TRUCKS, DEFAULT_LOOK, SCENES, stickerCanvas, loadLogo, renderBoardImage,
   DECK_COLORS, GRIP_COLORS, WHEEL_COLORS, TRUCK_COLORS, PIXEL_LEVELS, isHex, lookName, setDeckPhoto, hasDeckPhoto, deckPhoto, photoToPixelArt } from './board.js';
 import { mountBuilder, renderThumb, cleanLayout, slimLayout } from './park.js';
@@ -621,12 +621,12 @@ function countdownEl(ev) {
 }
 
 /* ---------- pavúk ---------- */
-function bracketEl(b, { interactive = false, onPick, onCurrent, onClear, tv = false, name = x => x } = {}) {
+function bracketEl(b, { interactive = false, onPick, onCurrent, onClear, onScore, tv = false, name = x => x } = {}) {
   const side = (mt, who, r, m) => {
     const win = !!mt.w && !mt.bye && mt.w === who, lose = !!mt.w && !mt.bye && !!who && mt.w !== who;
     const label = who ? name(who) : 'čaká sa';
     const cls = 'br-side' + (win ? ' win' : '') + (lose ? ' lose' : '') + (!who ? ' empty' : '');
-    const inner = [h('span', {}, label, mt.bye ? h('small', {}, ' voľný postup') : null), win ? h('span', { class: 'br-tick', 'aria-hidden': 'true' }, '✓') : null];
+    const inner = [h('span', {}, label, mt.bye ? h('small', {}, ' voľný postup') : null), win ? h('span', { class: 'br-tick' }, mt.s ? h('span', { class: 'br-score', 'aria-label': 'skóre ' + mt.s }, mt.s) : null, h('span', { 'aria-hidden': 'true' }, '✓')) : null];
     if (interactive && who && mt.a && mt.b && !mt.bye) return h('button', { type: 'button', class: cls, 'aria-pressed': String(win), onclick: () => onPick(r, m, who) }, inner);
     return h('div', { class: cls }, inner);
   };
@@ -638,6 +638,9 @@ function bracketEl(b, { interactive = false, onPick, onCurrent, onClear, tv = fa
       mt.bye ? side(mt, mt.a || mt.b, r, m) : [side(mt, mt.a, r, m), side(mt, mt.b, r, m)],
       canMark ? h('div', { class: 'br-tools' },
         !mt.w ? h('button', { type: 'button', class: 'br-mini', 'aria-pressed': String(cur), onclick: () => onCurrent(r, m) }, cur ? 'Zrušiť „teraz jazdia“' : 'Teraz jazdia') : null,
+        mt.w && onScore ? h('div', { class: 'br-scores', role: 'group', 'aria-label': 'Skóre súboja' }, h('span', { class: 'br-sl' }, 'Skóre'),
+          [...SCORES, ...(mt.s && !SCORES.includes(mt.s) ? [mt.s] : [])].map(sc => h('button', { type: 'button', class: 'br-mini', 'aria-pressed': String(mt.s === sc), onclick: () => onScore(r, m, mt.s === sc ? '' : sc) }, sc)),
+          h('button', { type: 'button', class: 'br-mini', onclick: () => { const v = prompt('Skóre súboja (napr. 5-3):', mt.s || ''); if (v !== null) onScore(r, m, v); } }, 'Iné')) : null,
         mt.w ? h('button', { type: 'button', class: 'br-mini', onclick: () => onClear(r, m) }, 'Zrušiť víťaza') : null) : null);
   };
   const fin = b.rounds[b.rounds.length - 1][0];
@@ -3456,7 +3459,8 @@ async function pageAdminResults(root, eventId) {
     const el = bracketEl(bracket, { interactive: true,
       onPick: (r, m, who) => mutate(b => setWinner(b, r, m, who)),
       onCurrent: (r, m) => mutate(b => toggleCurrent(b, r, m)),
-      onClear: (r, m) => mutate(b => clearWinner(b, r, m)) });
+      onClear: (r, m) => mutate(b => clearWinner(b, r, m)),
+      onScore: (r, m, sc) => mutate(b => setScore(b, r, m, sc)) });
     const pl = done ? placements(bracket) : [];
     const saved = done && JSON.stringify(pl.map(x => [x.name, x.place]).sort()) === JSON.stringify(savedRaw().map(x => [x.name, x.place]).sort());
     const saveRes = async () => { try { await store.saveResults(ev.id, cat, await withRegistrations(pl)); await refreshRemote(); note = 'Výsledky sú v rebríčku.'; render(); } catch (err) { failed(err); } };
