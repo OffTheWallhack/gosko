@@ -148,6 +148,7 @@ export const EVENTS = [
       { time: '14:00 – do konca', what: 'Open (dospelí)' },
     ],
     videoUrl: 'https://youtu.be/h_ZyZHSvmL4',
+    album: 'https://photos.app.goo.gl/EHLAororYtoDYuYGA',   // fotoalbum z eventu (Google Fotky)
     results: {},
     awards: [],
     partners: [],

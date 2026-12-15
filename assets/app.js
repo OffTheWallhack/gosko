@@ -1760,7 +1760,11 @@ async function pageEvent(root, id) {
     h('p', {}, `Pri registrácii treba súhlasiť s dokumentom „${WAIVERS[ev.waiver].title}“ od ${WAIVERS[ev.waiver].owner}. Dospelý (18+) súhlasí sám, za mladistvého súhlasí rodič alebo zákonný zástupca.`),
     h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: '#/vyhlasenie/' + ev.waiver }, 'Prečítať vyhlásenie')),
     waiverButtons(ev.waiver)));
-  if (ev.photos?.length) put(body, sec('fotky', 'Fotky', photoGrid(ev.photos), SITE.photoCredit ? h('p', { class: 'note' }, `Foto: ${SITE.photoCredit}`) : null));
+  const album = safeUrl(ev.album) ? ev.album : null;
+  if (ev.photos?.length || album) put(body, sec('fotky', 'Fotky',
+    ev.photos?.length ? photoGrid(ev.photos) : null,
+    album ? h('div', { class: 'evw-social' }, h('a', { class: 'evw-sc', href: album, target: '_blank', rel: 'noopener' }, h('span', { class: 'mono' }, 'Google Fotky'), h('b', {}, `Fotoalbum: ${ev.name}`), h('span', {}, 'Všetky fotky z eventu'), h('span', { 'aria-hidden': 'true' }, '↗'))) : null,
+    SITE.photoCredit ? h('p', { class: 'note' }, `Foto: ${SITE.photoCredit}`) : null));
   const videos = [ev.video?.youtubeId && videoEmbed(ev.video.youtubeId, `${ev.name}: video`), ...(ev.videos || []).map(v => videoEmbed(v, `${ev.name}: video`))].filter(Boolean);
   const community = h('div', { class: 'community' });
   if (videos.length || ev.status === 'done') put(body, sec('videa', 'Videá a klipy', videos.length ? h('div', { class: 'evw-videos' }, videos) : null, community));
@@ -1796,6 +1800,7 @@ async function pageEvent(root, id) {
           isNext && ev.registration ? h('button', { class: 'btn primary', type: 'button', onclick: () => registerDialog(ev) }, 'Chcem jazdiť') : null,
           isNext && ev.date ? h('button', { class: 'btn', type: 'button', onclick: () => downloadIcs({ title: ev.name, date: ev.date, place: ev.place }) }, 'Do kalendára') : null,
           isNext && !ev.date ? h('button', { class: 'btn', type: 'button', onclick: () => newsletterDialog('event') }, 'Daj mi vedieť dátum') : null,
+          album ? h('a', { class: 'btn primary', href: album, target: '_blank', rel: 'noopener' }, 'Fotoalbum') : null,
           safeUrl(ev.videoUrl) ? h('a', { class: 'btn', href: ev.videoUrl, target: '_blank', rel: 'noopener' }, 'Pozrieť video') : null,
           !isNext && cats.length ? h('button', { class: 'btn primary', type: 'button', onclick: () => sections.find(s => s[0] === 'vysledky')?.[2].scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 'Výsledky', icon('arrow')) : null,
           h('a', { class: 'btn', href: ig, target: '_blank', rel: 'noopener' }, icon('insta'), '@' + SITE.instagram))))),
