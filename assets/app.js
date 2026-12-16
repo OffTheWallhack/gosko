@@ -1280,9 +1280,11 @@ function pageStandings(root, focus) {
   const chips = (items, current, set) => h('div', { class: 'chips' }, items.map(([v, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(v === current), onclick: () => { set(v); render(); } }, label)));
   const all = riders(), doneEv = EVENTS.filter(e => e.status === 'done' && e.season === SITE.season);
   /* úprimne, čo v rebríčku je: z prvých GOSiek máme len stupne víťazov, celé výsledky zbierame od ďalšieho */
-  const nextEv = nextEvent();
+  const hasRes = e => Object.values(e.results || {}).some(l => l.length);
+  const podiumEv = doneEv.filter(hasRes);
+  const nextEv = nextEvent() || doneEv.find(e => !hasRes(e));
   const stats = h('div', { class: 'rk-info' },
-    h('p', {}, h('b', {}, 'Ako vznikol rebríček. '), `Z ${doneEv.map(e => e.name.replace(/^GOSko/, 'GOSka')).join(' a ') || 'prvých eventov'} máme zapísané len stupne víťazov, teda prvé tri miesta v kategóriách, ktoré sa jazdili. Body majú zatiaľ jazdci, ktorí boli na stupňoch, a víťaz Best Trick (20 b.).`),
+    h('p', {}, h('b', {}, 'Ako vznikol rebríček. '), `Z ${podiumEv.map(e => e.name.replace(/^GOSko/, 'GOSka')).join(' a ') || 'prvých eventov'} máme zapísané len stupne víťazov, teda prvé tri miesta v kategóriách, ktoré sa jazdili. Body majú zatiaľ jazdci, ktorí boli na stupňoch, a víťaz Best Trick (20 b.).`),
     h('p', {}, `Od ${nextEv ? nextEv.name.replace(/^GOSko/, 'GOSka') : 'ďalšieho GOSka'} zapisujeme celý pavúk, takže body dostane každý, kto jazdí.`));
   function render() {
     const allTime = season === 'all';
@@ -1747,7 +1749,7 @@ async function pageEvent(root, id) {
   const cats = CATEGORIES.filter(c => ev.results?.[c.id]?.length);
   if (ev.status === 'done') {
     const res = [];
-    if (!cats.length) res.push(h('div', { class: 'empty-cta' }, h('img', { src: 'img/ghost-cream.svg', alt: '' }), h('div', {}, h('b', {}, `Výsledky z ${ev.city === 'Žilina' ? 'Žiliny' : ev.city} práve dopĺňame.`), h('p', {}, 'Bol si tam? Pošli fotku alebo klip a pomôž nám poskladať deň.'),
+    if (!cats.length) res.push(h('div', { class: 'empty-cta' }, h('img', { src: 'img/ghost-cream.svg', alt: '' }), h('div', {}, h('b', {}, 'Výsledky doplníme neskôr.'), h('p', {}, 'Bol si tam? Pošli fotku alebo klip a pomôž nám poskladať deň.'),
       h('button', { class: 'btn primary small', type: 'button', onclick: () => requireLogin(() => photoDialog(ev, () => go('#/event/' + ev.id))).then(ok => ok && photoDialog(ev, () => go('#/event/' + ev.id))) }, 'Poslať fotku alebo klip'))));
     else res.push(h('div', { class: 'podiums' }, cats.map(c => h('div', { class: 'podium' }, h('h3', {}, c.name, c.note && h('span', { class: 'cond' }, ` ${c.note}`)), placeList(ev.results[c.id])))));
     if (ev.awards?.length) res.push(h('p', { class: 'note' }, ev.awards.map(a => [`${a.name}: `, h('a', { href: '#/jazdec/' + slug(a.rider) }, a.rider), '. '])));
@@ -1760,7 +1762,11 @@ async function pageEvent(root, id) {
     h('p', {}, `Pri registrácii treba súhlasiť s dokumentom „${WAIVERS[ev.waiver].title}“ od ${WAIVERS[ev.waiver].owner}. Dospelý (18+) súhlasí sám, za mladistvého súhlasí rodič alebo zákonný zástupca.`),
     h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: '#/vyhlasenie/' + ev.waiver }, 'Prečítať vyhlásenie')),
     waiverButtons(ev.waiver)));
-  if (ev.photos?.length) put(body, sec('fotky', 'Fotky', photoGrid(ev.photos), SITE.photoCredit ? h('p', { class: 'note' }, `Foto: ${SITE.photoCredit}`) : null));
+  const album = safeUrl(ev.album) ? ev.album : null;
+  if (ev.photos?.length || album) put(body, sec('fotky', 'Fotky',
+    ev.photos?.length ? photoGrid(ev.photos) : null,
+    album ? h('div', { class: 'evw-social' }, h('a', { class: 'evw-sc', href: album, target: '_blank', rel: 'noopener' }, h('span', { class: 'mono' }, 'Google Fotky'), h('b', {}, `Fotoalbum: ${ev.name}`), h('span', {}, 'Všetky fotky z eventu'), h('span', { 'aria-hidden': 'true' }, '↗'))) : null,
+    SITE.photoCredit ? h('p', { class: 'note' }, `Foto: ${SITE.photoCredit}`) : null));
   const videos = [ev.video?.youtubeId && videoEmbed(ev.video.youtubeId, `${ev.name}: video`), ...(ev.videos || []).map(v => videoEmbed(v, `${ev.name}: video`))].filter(Boolean);
   const community = h('div', { class: 'community' });
   if (videos.length || ev.status === 'done') put(body, sec('videa', 'Videá a klipy', videos.length ? h('div', { class: 'evw-videos' }, videos) : null, community));
@@ -1796,6 +1802,7 @@ async function pageEvent(root, id) {
           isNext && ev.registration ? h('button', { class: 'btn primary', type: 'button', onclick: () => registerDialog(ev) }, 'Chcem jazdiť') : null,
           isNext && ev.date ? h('button', { class: 'btn', type: 'button', onclick: () => downloadIcs({ title: ev.name, date: ev.date, place: ev.place }) }, 'Do kalendára') : null,
           isNext && !ev.date ? h('button', { class: 'btn', type: 'button', onclick: () => newsletterDialog('event') }, 'Daj mi vedieť dátum') : null,
+          album ? h('a', { class: 'btn primary', href: album, target: '_blank', rel: 'noopener' }, 'Fotoalbum') : null,
           safeUrl(ev.videoUrl) ? h('a', { class: 'btn', href: ev.videoUrl, target: '_blank', rel: 'noopener' }, 'Pozrieť video') : null,
           !isNext && cats.length ? h('button', { class: 'btn primary', type: 'button', onclick: () => sections.find(s => s[0] === 'vysledky')?.[2].scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 'Výsledky', icon('arrow')) : null,
           h('a', { class: 'btn', href: ig, target: '_blank', rel: 'noopener' }, icon('insta'), '@' + SITE.instagram))))),
