@@ -3062,7 +3062,7 @@ function pageMediaKit(root) {
       h('h2', { class: 'wide' }, 'Ako sa zapojiť'),
       h('div', { class: 'kit-packs' }, PACKAGES.map(p => h('div', { class: 'kit-pack' }, h('h3', { class: 'wide' }, p.name), h('p', {}, p.text), h('ul', {}, p.gets.map(g => h('li', {}, g)))))),
       h('h2', { class: 'wide' }, 'S nami boli'),
-      h('p', { class: 'kit-partners' }, Object.values(PARTNERS).map(p => `${p.name} (@${p.instagram})`).join('   ')),
+      h('p', { class: 'kit-partners' }, Object.values(PARTNERS).map(p => p.instagram ? `${p.name} (@${p.instagram})` : p.name).join('   ')),
       h('h2', { class: 'wide' }, 'Kontakt'),
       contactsEl() || h('p', {}, SITE.email || ''),
       h('p', {}, 'Instagram @' + SITE.instagram, '   ', location.origin + APP_BASE)));

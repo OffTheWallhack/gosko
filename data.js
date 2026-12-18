@@ -149,7 +149,7 @@ export const EVENTS = [
     album: 'https://photos.app.goo.gl/EHLAororYtoDYuYGA',   // fotoalbum z eventu (Google Fotky)
     results: {},   // výsledky sú v databáze (pavúky v admine)
     awards: [],
-    partners: [],
+    partners: ['redbull', 'lifeisporno', 'hangair', 'newspirit', 'tysomaru', 'premiumbrands', 'freak'],
     /* fotky z Google albumu (zdieľané odkazy priamo z Google Fotiek) */
     photos: [
       { src: 'https://lh3.googleusercontent.com/pw/AP1GczNEnksDEYwsfGnGCsOJv36PpoMmRe3ai2hx0MJ69JMtXZZUGCXma3juVz3YBouv4jGY2QXqeSY4bwQodwiyCfh_L5oGMSEgPj-lm3C1jRRSAp0Q_c8m=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 1' },
@@ -214,8 +214,12 @@ export const WAIVERS = {
      about: 'Krátky text o partnerovi'    (keď je vyplnený, partner dostane vlastnú stránku)
    Kým polia chýbajú, partner sa ukáže len ako text s odkazom na Instagram. */
 export const PARTNERS = {
-  /* partner z GOSka 3 sa na webe zatiaľ nezobrazuje */
   redbull: { name: 'Red Bull', instagram: 'redbullsk' },
+  /* partneri z GOSka 3 (HANGAIR Bratislava, 5. 12. 2026) – Instagram doplň, keď ho budeme mať potvrdený */
+  lifeisporno: { name: 'Life is Porno' },
+  hangair: { name: 'HANGAIR', url: 'https://www.hangair.sk' },
+  premiumbrands: { name: 'Premium Brands' },
+  freak: { name: 'FREAK' },
   /* partneri z GOSka 1 */
   '3style': { name: '3Style Academy', instagram: '3styleacademy.eu' },
   newspirit: { name: 'Newspirit', instagram: 'newspirit.sk' },
@@ -228,7 +232,7 @@ export const FACTS = [
   { num: '3', label: 'odjazdené eventy: Bratislava 31. 5., Žilina 27. 6. a HANGAIR Bratislava 5. 12. 2026' },
   { num: '19 000+', label: 'zobrazení na Instagrame (5 príspevkov)' },
   { num: '6 826', label: 'zobrazení plagátu GOSko Bratislava' },
-  { num: '5', label: 'partnerov a spolupracovníkov, od Red Bullu po 3Style Academy' },
+  { num: '9', label: 'partnerov a spolupracovníkov, od Red Bullu po HANGAIR' },
   { num: '1 811', label: 'účtov oslovil jeden spoločný post s výsledkami' },
 ];
 
