@@ -1,4 +1,4 @@
-import { CONFIG, SITE, POINTS, CATEGORIES, EVENTS, PARTNERS, FACTS, PACKAGES, PRODUCTS, SEASONS, SEASON_RULES, RULES, FAQ, RIDER_PRIVACY, RIDERS, PLAN, SKATEPARKS, CREWS, AWARD_POINTS, EVENT_MEDIA, TRICKS, TRICKS_PAGE, WAIVERS } from '../data.js';
+import { CONFIG, SITE, POINTS, PARTICIPATION_PLACE, CATEGORIES, EVENTS, PARTNERS, FACTS, PACKAGES, PRODUCTS, SEASONS, SEASON_RULES, RULES, FAQ, RIDER_PRIVACY, RIDERS, PLAN, SKATEPARKS, CREWS, AWARD_POINTS, EVENT_MEDIA, TRICKS, TRICKS_PAGE, WAIVERS } from '../data.js';
 import { pageTricks, trickTeaser, openSearch } from './extras.js';
 import { buildIndex } from './search.js';
 import { tvScene } from './crt.js';
@@ -62,6 +62,10 @@ const todayStr = () => { const t = new Date(); return `${t.getFullYear()}-${Stri
 const plural = (n, one, few, many) => n === 1 ? one : n >= 2 && n <= 4 ? few : many;
 const catName = id => id === 'award' ? 'Best Trick' : (CATEGORIES.find(c => c.id === id)?.name || id);
 const pointsFor = place => POINTS.find(p => place <= p.upTo).points;
+/* účasť bez poradia (od GOSka 3 oceňujeme len 1.–3. miesto, ostatní majú body za účasť) */
+const isPart = place => place >= PARTICIPATION_PLACE;
+const rankTxt = place => isPart(place) ? '–' : place;
+const placeTxt = place => isPart(place) ? 'účasť' : `${place}. miesto`;
 const igLink = handle => h('a', { href: `https://www.instagram.com/${handle}/`, target: '_blank', rel: 'noopener' }, '@' + handle);
 
 /* ---------- súkromie a výsledky (data.js + databáza) ---------- */
@@ -453,9 +457,9 @@ function standingsListPlain(rows, { limit, eventMode } = {}) {
   if (!rows.length) return h('p', { class: 'empty' }, 'Výsledky doplníme.');
   return h('ol', { class: 'standings' }, rows.slice(0, limit || rows.length).map((r, i) =>
     h('li', {},
-      h('span', { class: 'rank wide', 'aria-hidden': 'true' }, eventMode ? r.best : i + 1, i === 0 ? deco('circle', 'd-circle') : null),
+      h('span', { class: 'rank wide', 'aria-hidden': 'true' }, eventMode ? rankTxt(r.best) : i + 1, i === 0 ? deco('circle', 'd-circle') : null),
       h('a', { class: 'st-name', href: '#/jazdec/' + r.slug }, r.name),
-      h('span', { class: 'st-meta' }, eventMode ? `${r.best}. miesto` : `${r.events} ${plural(r.events, 'event', 'eventy', 'eventov')}, najlepšie ${r.best}. miesto`),
+      h('span', { class: 'st-meta' }, eventMode ? placeTxt(r.best) : `${r.events} ${plural(r.events, 'event', 'eventy', 'eventov')}, najlepšie ${placeTxt(r.best)}`),
       h('span', { class: 'st-pts cond' }, `${r.points} b.`))));
 }
 /* ---------- avatary a 2D dosky jazdcov ---------- */
@@ -506,11 +510,11 @@ function standingsList(rows, { limit, eventMode, from = 0 } = {}) {
   return h('ol', { class: 'standings v2', start: String(from + 1) }, list.map((r, k) => {
     const i = from + k, rd = R.get(r.slug);
     return h('li', { class: i < 3 ? 'top' : '' },
-      h('span', { class: 'rank', 'aria-hidden': 'true' }, eventMode ? r.best : i + 1),
+      h('span', { class: 'rank', 'aria-hidden': 'true' }, eventMode ? rankTxt(r.best) : i + 1),
       avatarEl(r.name, r.slug, { rank: i + 1 }),
       h('span', { class: 'st-main' },
         h('a', { class: 'st-name', href: '#/jazdec/' + r.slug }, r.name),
-        h('span', { class: 'st-meta' }, eventMode ? `${r.best}. miesto` : `${r.events} ${plural(r.events, 'event', 'eventy', 'eventov')} · najlepšie ${r.best}. miesto`),
+        h('span', { class: 'st-meta' }, eventMode ? placeTxt(r.best) : `${r.events} ${plural(r.events, 'event', 'eventy', 'eventov')} · najlepšie ${placeTxt(r.best)}`),
         h('span', { class: 'st-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.max(4, Math.round(r.points / max * 100))}%` }))),
       h('span', { class: 'st-pts' }, String(r.points), h('small', {}, ' b.')),
       rd ? boardImg(rd, 'st-board') : null);
@@ -531,7 +535,7 @@ function podiumEl(rows) {
 const scoringNote = () => h('p', { class: 'note' },
   `Body: 1. miesto ${pointsFor(1)}, 2. miesto ${pointsFor(2)}, 3. až 4. miesto ${pointsFor(3)}, 5. až 8. ${pointsFor(5)}, 9. až 16. ${pointsFor(9)}, účasť ${pointsFor(99)}. `,
   SEASON_RULES.countBest ? `Do rebríčka sa rátajú ${SEASON_RULES.countBest} najlepšie výsledky jazdca. ` : '',
-  'Z prvých eventov poznáme len top 3, od ďalšieho zapisujeme celý pavúk. Best Trick je ocenenie za 20 b.');
+  'Z prvých dvoch eventov poznáme len top 3. Od GOSka 3 oceňujeme 1.–3. miesto a ostatní jazdci dostanú body za účasť. Best Trick je ocenenie za 20 b.');
 function photoGrid(photos, limit) {
   const list = limit ? photos.slice(0, limit) : photos;
   return h('div', { class: 'gallery' }, list.map((p, i) => h('button', { type: 'button', class: 'ph', onclick: () => lightbox(photos, i), 'aria-label': 'Zväčšiť: ' + p.alt },
@@ -649,11 +653,14 @@ function bracketEl(b, { interactive = false, onPick, onCurrent, onClear, onScore
     b.rounds.map((round, r) => h('div', { class: 'br-col' }, h('h4', { class: 'br-title wide' }, roundName(round.length)), h('div', { class: 'br-matches' }, round.map((mt, m) => matchEl(mt, r, m))))),
     fin.w ? h('div', { class: 'br-col br-champ' }, h('h4', { class: 'br-title wide' }, 'Víťaz'), h('div', { class: 'br-matches' }, h('div', { class: 'br-winner wide' }, name(fin.w)))) : null);
 }
-function placeList(list, { limit = 8 } = {}) {
-  const row = x => h('li', {}, h('span', { class: 'rank wide' }, x.place), h('a', { href: '#/jazdec/' + slug(x.name) }, x.name), h('span', { class: 'cond' }, `${pointsFor(x.place)} b.`, nftLink(x) && [' ', nftLink(x)]));
+function placeList(all, { limit = 8 } = {}) {
+  /* jazdci len s účasťou idú do rozbaľovacieho zoznamu „Účasť“ bez poradia */
+  const list = all.filter(x => !isPart(x.place)), part = all.filter(x => isPart(x.place));
+  const row = x => h('li', {}, h('span', { class: 'rank wide' }, rankTxt(x.place)), h('a', { href: '#/jazdec/' + slug(x.name) }, x.name), h('span', { class: 'cond' }, `${pointsFor(x.place)} b.`, nftLink(x) && [' ', nftLink(x)]));
   const rest = list.slice(limit);
   return h('div', {}, h('ol', {}, list.slice(0, limit).map(row)),
-    rest.length ? h('details', { class: 'more-results' }, h('summary', {}, `Ďalší jazdci (${rest.length})`), h('ol', {}, rest.map(row))) : null);
+    rest.length ? h('details', { class: 'more-results' }, h('summary', {}, `Ďalší jazdci (${rest.length})`), h('ol', {}, rest.map(row))) : null,
+    part.length ? h('details', { class: 'more-results' }, h('summary', {}, `Účasť, ${pointsFor(PARTICIPATION_PLACE)} b. (${part.length})`), h('ul', { class: 'part-list' }, part.map(row))) : null);
 }
 
 /* ---------- cesta do finále ---------- */
@@ -1091,7 +1098,9 @@ function pageHome(root) {
   const heroIn = h('div', { class: 'wrap vh-in' },
     bigGhost,
     h('h1', { class: 'vh-logo' }, h('img', { class: 'vh-word', src: 'img/gosko-wordmark-plain.svg', alt: 'GOSko', width: 426, height: 178 })),
-    h('p', { class: 'vh-tag2' }, 'Game of S.K.A.T.E. po Slovensku'));
+    h('p', { class: 'vh-tag2' }, 'Game of S.K.A.T.E. po Slovensku'),
+    /* výzva na prvej obrazovke (na mobile): odber noviniek k sezóne 2027 */
+    h('div', { class: 'vh-cta' }, h('button', { class: 'btn primary', type: 'button', onclick: () => newsletterDialog('hero-2027') }, 'Chcem vedieť o sezóne 2027')));
   /* video je pevné pozadie: pri scrollovaní stmavne do čiernej, cez nálepky eventov ešte presvitá,
      od rebríčka ďalej je plné čierne pozadie a video sa zastaví */
   const dim = h('div', { class: 'vbg-dim', 'aria-hidden': 'true' });
@@ -1281,11 +1290,12 @@ function pageStandings(root, focus) {
   const all = riders(), doneEv = EVENTS.filter(e => e.status === 'done' && e.season === SITE.season);
   /* úprimne, čo v rebríčku je: z prvých GOSiek máme len stupne víťazov, celé výsledky zbierame od ďalšieho */
   const hasRes = e => Object.values(e.results || {}).some(l => l.length);
-  const podiumEv = doneEv.filter(hasRes);
-  const nextEv = nextEvent() || doneEv.find(e => !hasRes(e));
+  const hasPart = e => Object.values(e.results || {}).some(l => l.some(x => isPart(x.place)));
+  const podiumEv = doneEv.filter(e => hasRes(e) && !hasPart(e));
+  const nextEv = doneEv.find(hasPart) || nextEvent() || doneEv.find(e => !hasRes(e));
   const stats = h('div', { class: 'rk-info' },
     h('p', {}, h('b', {}, 'Ako vznikol rebríček. '), `Z ${podiumEv.map(e => e.name.replace(/^GOSko/, 'GOSka')).join(' a ') || 'prvých eventov'} máme zapísané len stupne víťazov, teda prvé tri miesta v kategóriách, ktoré sa jazdili. Body majú zatiaľ jazdci, ktorí boli na stupňoch, a víťaz Best Trick (20 b.).`),
-    h('p', {}, `Od ${nextEv ? nextEv.name.replace(/^GOSko/, 'GOSka') : 'ďalšieho GOSka'} zapisujeme celý pavúk, takže body dostane každý, kto jazdí.`));
+    h('p', {}, `Od ${nextEv ? nextEv.name.replace(/^GOSko/, 'GOSka') : 'ďalšieho GOSka'} dostane body každý, kto jazdí: 1.–3. miesto podľa umiestnenia, ostatní ${pointsFor(PARTICIPATION_PLACE)} b. za účasť.`));
   function render() {
     const allTime = season === 'all';
     const doneEvents = allTime ? [] : EVENTS.filter(e => e.status === 'done' && e.season === season);
@@ -1355,7 +1365,7 @@ function riderRow(r) {
           h('li', {}, h('b', {}, String(r.events.length)), h('span', {}, plural(r.events.length, 'event', 'eventy', 'eventov'))),
           rankIn.length ? h('li', {}, h('b', {}, rankIn[0].split('.')[0] + '.'), h('span', {}, 'v rebríčku ' + rankIn[0].split('. ')[1])) : null),
         h('h4', { class: 'mono' }, 'Výsledky'),
-        h('ul', { class: 'rd-res' }, r.results.map(x => h('li', {}, h('span', { class: 'rd-place' }, `${x.place}.`), h('a', { href: '#/event/' + x.ev.id }, x.ev.name), h('span', { class: 'mono' }, `${catName(x.cat)} · ${pointsFor(x.place)} b.`))),
+        h('ul', { class: 'rd-res' }, r.results.map(x => h('li', {}, h('span', { class: 'rd-place' }, isPart(x.place) ? 'účasť' : `${x.place}.`), h('a', { href: '#/event/' + x.ev.id }, x.ev.name), h('span', { class: 'mono' }, `${catName(x.cat)} · ${pointsFor(x.place)} b.`))),
           r.awards.map(a => h('li', {}, h('span', { class: 'rd-place' }, '★'), h('a', { href: '#/event/' + a.ev.id }, a.ev.name), h('span', { class: 'mono' }, `${a.name} · ${awardPoints(a.name)} b.`)))),
         badges.length ? h('div', { class: 'rd-blist' }, badges.map(b => h('span', { class: 'rd-b' }, h('span', { class: 'mini-badge', html: badgeSvg(b, 14) }), b.name))) : null,
         h('div', { class: 'actions' },
@@ -1372,7 +1382,7 @@ const COUNTRY_CODES = {
   Rumunsko: 'ro', Chorvátsko: 'hr', Slovinsko: 'si', 'Veľká Británia': 'gb', USA: 'us', Kanada: 'ca', Brazília: 'br',
   Austrália: 'au', Japonsko: 'jp', Čína: 'cn', Paraguaj: 'py',
 };
-const EVENT_COUNTRIES = ['Slovensko', 'Česko', 'Rakúsko', 'Maďarsko', 'Poľsko', 'Nemecko', 'Francúzsko', 'Španielsko', 'Taliansko', 'Veľká Británia', 'USA', 'Iná'];
+const EVENT_COUNTRIES = ['Slovensko', 'Česko', 'Rakúsko', 'Maďarsko', 'Poľsko', 'Nemecko', 'Francúzsko', 'Španielsko', 'Taliansko', 'Dánsko', 'Veľká Británia', 'USA', 'Iná'];
 const flag = country => {
   const c = COUNTRY_CODES[country];
   return c ? h('img', { class: 'flag', src: `https://flagcdn.com/${c}.svg`, alt: country, title: country, width: 24, height: 18, loading: 'lazy' })
@@ -1957,7 +1967,7 @@ function pageRider(root, s) {
       rankIn.length ? h('p', {}, rankIn.join(', ') + '.') : null,
       h('h2', { class: 'sub' }, 'Výsledky'),
       h('ul', { class: 'r-results' },
-        r.results.map(x => h('li', {}, h('a', { href: '#/event/' + x.ev.id }, x.ev.name), ` ${x.place}. miesto, ${catName(x.cat)}, ${pointsFor(x.place)} b.`, nftLink(x) && [' ', nftLink(x)])),
+        r.results.map(x => h('li', {}, h('a', { href: '#/event/' + x.ev.id }, x.ev.name), ` ${placeTxt(x.place)}, ${catName(x.cat)}, ${pointsFor(x.place)} b.`, nftLink(x) && [' ', nftLink(x)])),
         r.awards.map(a => h('li', {}, h('a', { href: '#/event/' + a.ev.id }, a.ev.name), ` ${a.name}, ${awardPoints(a.name)} b.`))),
       h('h2', { class: 'sub' }, 'Odznaky'),
       h('ul', { class: 'badges' }, riderBadges(r).map(b => h('li', { class: 'badge' }, h('span', { class: 'b-ico', html: badgeSvg(b, 22) }),
@@ -2168,11 +2178,11 @@ function pagePartners(root, sub) {
       h('img', { src: 'img/stage-dj.webp', alt: 'DJ na mobilnej stage v aute Red Bull', loading: 'lazy', class: 'pt-photo', width: 1400, height: 933 }),
       h('div', {}, h('span', { class: 'mono pt-k' }, 'Pop-up'), h('h2', {}, 'Dostaneme sa hocikam. A veľmi rýchlo.'),
         h('p', {}, 'Event auto s mobilnou DJ stage a zvukom. GOSko postavíme na skateparku, námestí aj na festivale.'),
-        h('ul', { class: 'pt-list' }, h('li', {}, h('b', {}, 'Bratislava. '), 'Samostatný event v skateparku Rača s DJ a afterparty.'), h('li', {}, h('b', {}, 'Žilina. '), 'GOSko ako súčasť festivalu Shred Fest v skateparku Solinky.'))))),
+        h('ul', { class: 'pt-list' }, h('li', {}, h('b', {}, 'Bratislava. '), 'Samostatný event v skateparku Rača s DJ a afterparty.'), h('li', {}, h('b', {}, 'Žilina. '), 'GOSko ako súčasť festivalu Shred Fest v skateparku Solinky.'), h('li', {}, h('b', {}, 'HANGAIR Bratislava. '), 'Indoor GOSko 3, pilot sezóny 2026/27, s celým pavúkom vo všetkých kategóriách.'))))),
 
     h('section', { class: 'sec light' }, h('div', { class: 'wrap' },
       h('span', { class: 'mono pt-k' }, 'Plán 2026/27'),
-      h('h2', {}, 'Pilot v decembri, potom hlavná sezóna'),
+      h('h2', {}, 'Pilot odjazdený, teraz hlavná sezóna'),
       h('p', { class: 'lead' }, 'Tri krajské mestá a finále v Bratislave. Mestá vyberáme spolu s partnermi.'),
       h('ol', { class: 'pt-plan' }, PLAN.map(p => h('li', { class: (p.dark ? 'dark' : '') + (p.red ? ' red' : '') }, h('span', { class: 'mono' }, p.when), h('b', {}, p.title), h('span', {}, p.place), p.note ? h('small', {}, p.note) : null))),
       h('div', { class: 'pt-three small' },
@@ -3059,7 +3069,7 @@ function pageMediaKit(root) {
       h('h2', { class: 'wide' }, 'Ako sa zapojiť'),
       h('div', { class: 'kit-packs' }, PACKAGES.map(p => h('div', { class: 'kit-pack' }, h('h3', { class: 'wide' }, p.name), h('p', {}, p.text), h('ul', {}, p.gets.map(g => h('li', {}, g)))))),
       h('h2', { class: 'wide' }, 'S nami boli'),
-      h('p', { class: 'kit-partners' }, Object.values(PARTNERS).map(p => `${p.name} (@${p.instagram})`).join('   ')),
+      h('p', { class: 'kit-partners' }, Object.values(PARTNERS).map(p => p.instagram ? `${p.name} (@${p.instagram})` : p.name).join('   ')),
       h('h2', { class: 'wide' }, 'Kontakt'),
       contactsEl() || h('p', {}, SITE.email || ''),
       h('p', {}, 'Instagram @' + SITE.instagram, '   ', location.origin + APP_BASE)));
@@ -3124,7 +3134,7 @@ function pageAbout(root) {
       h('section', { class: 'about ab-grid' },
         h('div', { class: 'ab-copy' },
           h('p', { class: 'lead' }, 'Robíme pop-up súťaže po mestách, vedieme rebríček jazdcov a staviame digitálny svet pre skejterov: mapu spotov, 3D dosky a trik mesiaca.'),
-          h('p', {}, 'Začali sme v máji 2026 v Bratislave, v júni nasledovala Žilina na Shred Feste. 5. decembra 2026 štartuje v HANGAIR Bratislava pilot novej sezóny (GOSko 3) a v roku 2027 chceme obísť krajské mestá na Slovensku.'),
+          h('p', {}, 'Začali sme v máji 2026 v Bratislave, v júni nasledovala Žilina na Shred Feste. 5. decembra 2026 sme v HANGAIR Bratislava odjazdili pilot novej sezóny (GOSko 3) a v roku 2027 chceme obísť krajské mestá na Slovensku.'),
           h('ul', { class: 'ab-stats' }, FACTS.slice(0, 4).map(f => h('li', {}, h('b', {}, f.num), h('span', {}, f.label))))),
         h('div', { class: 'ab-pillars' },
           pillar('#/eventy', '01', 'Eventy', 'Kde sme jazdili a kde budeme.'),
@@ -4130,9 +4140,7 @@ function initSwipeBack() {
 }
 
 (async function start() {
-  // bez približovania stránky: iOS ignoruje maximum-scale pri dvoch prstoch, preto gesto zastavíme (okrem mapy a 3D)
-  const zoomOk = t => t && t.closest && t.closest('.map, .picker, canvas, .leaflet-container');
-  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (!zoomOk(e.target)) e.preventDefault(); }, { passive: false }));
+  // stránka sa dá na mobile priblížiť dvoma prstami (prístupnosť), horizontálne posúvanie ostáva zablokované v CSS
   initPwa();
   $('#footer-news').addEventListener('click', () => newsletterDialog('footer'));
   updateMenu();

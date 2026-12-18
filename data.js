@@ -56,6 +56,8 @@ export const POINTS = [
   { upTo: 16, points: 20 },
   { upTo: Infinity, points: 5 },   // účasť
 ];
+/* Miesto, ktoré v databáze (event_results.place) znamená „len účasť“: jazdec dostane body za účasť, na webe nemá poradie. */
+export const PARTICIPATION_PLACE = 99;
 /* Body za ocenenia (rátajú sa jazdcovi do sezóny, v rebríčku sú ako vlastná kategória). */
 export const AWARD_POINTS = { 'Best Trick': 20 };
 
@@ -147,10 +149,42 @@ export const EVENTS = [
     ],
     videoUrl: 'https://youtu.be/h_ZyZHSvmL4',
     album: 'https://photos.app.goo.gl/EHLAororYtoDYuYGA',   // fotoalbum z eventu (Google Fotky)
-    results: {},
+    results: {},   // výsledky sú v databáze (pavúky v admine)
     awards: [],
-    partners: [],
-    photos: [],
+    partners: ['redbull', 'lifeisporno', 'hangair', 'newspirit', 'tysomaru', 'premiumbrands', 'freak'],
+    /* fotky z Google albumu (zdieľané odkazy priamo z Google Fotiek) */
+    photos: [
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNEnksDEYwsfGnGCsOJv36PpoMmRe3ai2hx0MJ69JMtXZZUGCXma3juVz3YBouv4jGY2QXqeSY4bwQodwiyCfh_L5oGMSEgPj-lm3C1jRRSAp0Q_c8m=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 1' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMb5BycJXT27WLueG-aVKxj2C3rmblECAYHyNEC2Afq91LaaXw_CJKzw10GNDw4soFAq2Zo9IFmTpFgG178SZRCJ2xxPp7uLZfDGHBJ8H6KcfK-1okV=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 2' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczOKZQslxZQrvhyQTa0oYUVH3GtUYOOwHinvTc-pkXKJsUwFiC0ny4aPY2KYb2lZQkjmn9Bq41pCxPleqJnhVIWM_Bztd5a6QYK9rpyFwb60_0QY93R6=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 3' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNilGcGhzDRMQ_CquRhVqU2xkgpsN8vFiPrqFGIiEussYWYB0r87tpEUKjMXV8tLVw_AuphjHlPxxU6v3xukC0YQMEdHchbUq7V0z89X_tA5sWk-aOp=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 4' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMsWK3G5zjS_ojHgnuMBHXzn8nIziAOskb4kAKNwxZcgDYGj0qKFFVrUBiuyikCW4dbRALmz1gvVecmiLy5hUR38dLckh8lhFboDkf76D02sIkU-2Cb=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 5' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczOSnRIIypiYzkKs8q9AHJPyP480b8L3RC6QuppxPqkckC9jf1iAJMRQUpuWjWtVAq2jvs_f0g-b8bgrZDCLslaqGKJfPITlqPb1GB6uPwf4fjJHU4rm=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 6' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMzAL7Vh8-1pHr48vpy_SZddNwWrmGviZGqftINYFSQX7PpEe1m4r_5NinMKGAljjwfhg1la3SZ_uJcPUmcvXWxDzq5RDq-fotmRrJFpg2ZY60vxZos=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 7' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczOrNen35qJyJIpdkmMsClKhAifVv0MZBWIZ_gEoh16yeJ7_RHTzMaa15RkCR8FPfTBFAgPORwxbl-FZfgNn7QFhFxAeWlhyyTytdQRCp3Yogcnd5gcN=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 8' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNsnUquBjRuIeOFLS1b7zxOXqmySd3pLg2Lh_ePtmA_CLsuGUshjucaazjpXqNivuyh1fDy7AALBRACq6qVfQTSn8LbmLtlrK7j3l04BWaJgikrsdB7=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 9' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczOQJNS_DkNigKT9qi6tHR9L3ti0VFp32fSyr5yp_VlgyYUQelTbFLjOVye6MTUHwp-uIw0AhxWu8HvHNJENCoJqbkSwi66UNxrWaPHCMCd2ODcOWcE_=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 10' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMlsG8J5UOT-f7xKbyjSsix5G14lvUAt4eXEqAn97ucFbAs4anXdeEBK8QuZ9btNEKdIfYLfVMjwnesl-6t84FfuJV-RthmcwnhBo3BTwjsI5nS5Thf=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 11' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMJcCI-t-OToaxPPpn-2v7EMkeboZygTume6AGIHHp7VqF9zjUoTuTkLsBlGwGNlAIm8P_-2x1MHwFEs9nzbn6qpIHvzYsYBM92e7SvxySPg6fDsA17=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 12' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczPwgQl5F8c_CLrVKJKsE9gxBU3JyI3XdZFpUexDGM5R5KR0q1I3ANgzBc_wKJUQizy0Wb6nTwrB05lYeQe8jDaivrK8kdtN9c2TuwGeHgBT-PkdUvIX=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 13' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNTM22B7fbp-vzoXxyvJPK_H95o5u1KCBCM4QONYtMVl7GLacXo6mdfPrRzOoSvde0Wkg-1x1GwPk76zrQ9jLq1vVC3f2YIENwX8rJAR-C38FNTIaj_=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 14' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNW-GCiJBXkA-8aDQPvDHLX5M9QcDs8J2C7kBzGJOyUyB_BAad4jdYd7ja5GsfaF5cQDHp_UrLm4cz8MyH0dRdTJaW7Zd0qzwFvj3aMMnTRbg6HzLjK=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 15' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMfKh7FyOF3qmvKiHGTrSv6tfHFfJ3HtMFBkejs0RF1f05DFzslF4eqZhrmt368EVM9ktGFVBd9BzT6TDAeAopQQAF5UbmjSYZRwkV6JoP1pfv2a2Lf=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 16' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMzsp2GwY4TWChBRkUiQFkcPW67I5MSPPw0IQfxuYQzhwTDTpyjXLSw2HeNQkxFccgoKECMYoW8gxnwrnV0VEm7bue59JC8E7nwJc1cr4EucDtkQ_Ny=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 17' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMzB_nYBEUhj4_U6ffyy3rUeGCZMCa7p7aO-3vXs5PGMSgHmUcmoWkCLZeAxAci_s_FsieLGOwEKfEq6XL43yRP-45cVhemwsjVs2swsGs1oF6it8zP=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 18' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNKtPCgAzu5rkAGfPny8Ag-PL6dghhMDxEbZpR3e-rXoTLyCDlk-bqBwDthG9s_bNmULBjfpvMAWPYs_7sDaFuzKlyGa2O8Y2nDSGvvw4opWl52NIe_=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 19' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczM_E3J09WLxmuCKBO1pLbLeeJ_Jag5otvCgIhtrfDJu-G7kFq-AtvwmcU-Vo844LHeN4QN9lt-4M0KKAwmQPkXNVIefur0WJZEbsHUgLG8CwrJ5DPJT=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 20' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczM_PIeSV4ydABY2VNhcVELW7AFN1wK8dMPxg0J2s9yvJdeEnPEzcWPZPsDggzTNt6ICeDzKaPsv72IkazMg_n2jBjRlxTFCrC0ZEbSvsnlxHaRe3YGv=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 21' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczPtc8m88qAzsLh-9roaW4si-UlQkhRISd0ITRcnNnneAcqTXByd8Z7akQuLIkxzRG7hNPJEmHe87dkV88z5EgVzcrp5owIoMbcKfC4SnRXzYqaXIWNH=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 22' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMmqZPSLC7Ul8_iaquBlB85O95PdKaZD01Qt_xxmaEfh_-NtPldSVtYHmHztJ9SVwkdl_06sc6dn5ijy06yHhUJeNu_6Z3rdxy_1q60smR7y_KNRRtK=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 23' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMdgBMLyHUjCUtu4l67dlpclR4_g2dpv2Qi0tjuOKwyJsuo0S2E0LmzEC32KS-5XH_pCV4thd2t7vFxJVhonJiLy6CF57o-wkaFLM28wEncLA4aE1eT=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 24' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczOLERR8vlRn9m8Uu8wI5rTErECNtN8_Y_evnOSu8h8bLuGeL-Vdb-niUwrEPRUpl0SivZI87CXw9zCqrB_dejWmPspARDdZOqF3zEaaVM3bbcqIgpLF=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 25' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNivN6BfsfzTy3AwEOhVF84UzGq2ziKqM0CKwEtgm4yxEd2K6XS0JveDUWIN0GIRXd1xK03qZ6wypmTy-yNG5yWD2XSfIJe6IQo34XaRlt-N0gwTy9C=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 26' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNJUIkX8zWiAqbo5vVx7cPwHXwALaS_PUYAilsQYlameTa1PHDOe71aDfNSPO6SQUIPEdoruc2UqxRmzuJeAEq1lzFNmgU7wmnBKbVjB80_1zxE1PUw=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 27' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczONymO5ofP_Gmf30UJKOG85o8rUmN11zWGzoLQllFiqeFVqNnsKCLh6qs27pIBmOLQL1GoJNt2J6vYhcWMIAfCvfXipNpQChPHVAPKDQEq_5tVp66Mk=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 28' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczMGxDil4NqaOE94Sm1o-N_Zhnfb-blzg1KkADbg_vfOt8r4yzb9P5cEJQQHlHT32ooWcmO_nmqFezFYlslQXJtI_yLvXdoEaH6UT8VUTy_7cp4PUhmh=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 29' },
+      { src: 'https://lh3.googleusercontent.com/pw/AP1GczNPcmYZzFub0IXATmcVlIpuv3hhU-qLCoDbzIhwZJWVa0ADGWAHwaigTOYSOfgPl3HnaZngadxvbfR3M4U4718AKbkFXcTn2glst1Z50ry-35KMRf3u=w1600', alt: 'GOSko 3 v HANGAIR Bratislava, fotka 30' },
+    ],
   },
 ];
 
@@ -182,8 +216,12 @@ export const WAIVERS = {
      about: 'Krátky text o partnerovi'    (keď je vyplnený, partner dostane vlastnú stránku)
    Kým polia chýbajú, partner sa ukáže len ako text s odkazom na Instagram. */
 export const PARTNERS = {
-  /* partner z GOSka 3 sa na webe zatiaľ nezobrazuje */
   redbull: { name: 'Red Bull', instagram: 'redbullsk' },
+  /* partneri z GOSka 3 (HANGAIR Bratislava, 5. 12. 2026) – Instagram doplň, keď ho budeme mať potvrdený */
+  lifeisporno: { name: 'Life is Porno' },
+  hangair: { name: 'HANGAIR', url: 'https://www.hangair.sk' },
+  premiumbrands: { name: 'Premium Brands' },
+  freak: { name: 'FREAK' },
   /* partneri z GOSka 1 */
   '3style': { name: '3Style Academy', instagram: '3styleacademy.eu' },
   newspirit: { name: 'Newspirit', instagram: 'newspirit.sk' },
@@ -193,16 +231,16 @@ export const PARTNERS = {
 
 /* Stránka pre partnerov */
 export const FACTS = [
-  { num: '2', label: 'odjazdené eventy: Bratislava 31. 5. a Žilina 27. 6. 2026' },
+  { num: '3', label: 'odjazdené eventy: Bratislava 31. 5., Žilina 27. 6. a HANGAIR Bratislava 5. 12. 2026' },
   { num: '19 000+', label: 'zobrazení na Instagrame (5 príspevkov)' },
   { num: '6 826', label: 'zobrazení plagátu GOSko Bratislava' },
-  { num: '5', label: 'partnerov a spolupracovníkov, od Red Bullu po 3Style Academy' },
+  { num: '9', label: 'partnerov a spolupracovníkov, od Red Bullu po HANGAIR' },
   { num: '1 811', label: 'účtov oslovil jeden spoločný post s výsledkami' },
 ];
 
 /* Plán sezóny (verejná verzia bez presných miest na rok 2027) */
 export const PLAN = [
-  { when: '5. 12. 2026', title: 'Pilot', place: 'HANGAIR Bratislava', note: 'GOSko 3' },
+  { when: '5. 12. 2026', title: 'Pilot', place: 'HANGAIR Bratislava', note: 'GOSko 3 · odjazdené', dark: true },
   { when: '2027', title: 'Stop 1', place: 'krajské mesto' },
   { when: '2027', title: 'Stop 2', place: 'krajské mesto' },
   { when: '2027', title: 'Stop 3', place: 'krajské mesto' },
