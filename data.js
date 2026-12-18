@@ -56,6 +56,8 @@ export const POINTS = [
   { upTo: 16, points: 20 },
   { upTo: Infinity, points: 5 },   // účasť
 ];
+/* Miesto, ktoré v databáze (event_results.place) znamená „len účasť“: jazdec dostane body za účasť, na webe nemá poradie. */
+export const PARTICIPATION_PLACE = 99;
 /* Body za ocenenia (rátajú sa jazdcovi do sezóny, v rebríčku sú ako vlastná kategória). */
 export const AWARD_POINTS = { 'Best Trick': 20 };
 
