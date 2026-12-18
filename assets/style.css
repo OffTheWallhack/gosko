@@ -3294,3 +3294,7 @@ dialog.srch{width:min(560px,calc(100vw - 24px));margin:9vh auto auto;border-radi
 .br-pick[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
 .br-free { opacity: .45; font-style: italic; }
 .br-picked { border: 1px dashed currentColor; border-radius: 10px; padding: .6rem .8rem; margin: .6rem 0; }
+
+/* výzva na prvej obrazovke úvodky: len na mobile */
+.vh-cta{display:none;margin-top:18px;position:relative;z-index:2}
+@media (max-width:900px){.vh-cta{display:flex;justify-content:center}}

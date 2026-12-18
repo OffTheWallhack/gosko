@@ -531,7 +531,7 @@ function podiumEl(rows) {
 const scoringNote = () => h('p', { class: 'note' },
   `Body: 1. miesto ${pointsFor(1)}, 2. miesto ${pointsFor(2)}, 3. až 4. miesto ${pointsFor(3)}, 5. až 8. ${pointsFor(5)}, 9. až 16. ${pointsFor(9)}, účasť ${pointsFor(99)}. `,
   SEASON_RULES.countBest ? `Do rebríčka sa rátajú ${SEASON_RULES.countBest} najlepšie výsledky jazdca. ` : '',
-  'Z prvých eventov poznáme len top 3, od ďalšieho zapisujeme celý pavúk. Best Trick je ocenenie za 20 b.');
+  'Z prvých dvoch eventov poznáme len top 3, od GOSka 3 zapisujeme celý pavúk. Best Trick je ocenenie za 20 b.');
 function photoGrid(photos, limit) {
   const list = limit ? photos.slice(0, limit) : photos;
   return h('div', { class: 'gallery' }, list.map((p, i) => h('button', { type: 'button', class: 'ph', onclick: () => lightbox(photos, i), 'aria-label': 'Zväčšiť: ' + p.alt },
@@ -1091,7 +1091,9 @@ function pageHome(root) {
   const heroIn = h('div', { class: 'wrap vh-in' },
     bigGhost,
     h('h1', { class: 'vh-logo' }, h('img', { class: 'vh-word', src: 'img/gosko-wordmark-plain.svg', alt: 'GOSko', width: 426, height: 178 })),
-    h('p', { class: 'vh-tag2' }, 'Game of S.K.A.T.E. po Slovensku'));
+    h('p', { class: 'vh-tag2' }, 'Game of S.K.A.T.E. po Slovensku'),
+    /* výzva na prvej obrazovke (na mobile): odber noviniek k sezóne 2027 */
+    h('div', { class: 'vh-cta' }, h('button', { class: 'btn primary', type: 'button', onclick: () => newsletterDialog('hero-2027') }, 'Chcem vedieť o sezóne 2027')));
   /* video je pevné pozadie: pri scrollovaní stmavne do čiernej, cez nálepky eventov ešte presvitá,
      od rebríčka ďalej je plné čierne pozadie a video sa zastaví */
   const dim = h('div', { class: 'vbg-dim', 'aria-hidden': 'true' });
@@ -1281,8 +1283,9 @@ function pageStandings(root, focus) {
   const all = riders(), doneEv = EVENTS.filter(e => e.status === 'done' && e.season === SITE.season);
   /* úprimne, čo v rebríčku je: z prvých GOSiek máme len stupne víťazov, celé výsledky zbierame od ďalšieho */
   const hasRes = e => Object.values(e.results || {}).some(l => l.length);
-  const podiumEv = doneEv.filter(hasRes);
-  const nextEv = nextEvent() || doneEv.find(e => !hasRes(e));
+  const hasBracket = e => Object.keys(e.brackets || {}).length > 0;
+  const podiumEv = doneEv.filter(e => hasRes(e) && !hasBracket(e));
+  const nextEv = doneEv.find(hasBracket) || nextEvent() || doneEv.find(e => !hasRes(e));
   const stats = h('div', { class: 'rk-info' },
     h('p', {}, h('b', {}, 'Ako vznikol rebríček. '), `Z ${podiumEv.map(e => e.name.replace(/^GOSko/, 'GOSka')).join(' a ') || 'prvých eventov'} máme zapísané len stupne víťazov, teda prvé tri miesta v kategóriách, ktoré sa jazdili. Body majú zatiaľ jazdci, ktorí boli na stupňoch, a víťaz Best Trick (20 b.).`),
     h('p', {}, `Od ${nextEv ? nextEv.name.replace(/^GOSko/, 'GOSka') : 'ďalšieho GOSka'} zapisujeme celý pavúk, takže body dostane každý, kto jazdí.`));
@@ -1372,7 +1375,7 @@ const COUNTRY_CODES = {
   Rumunsko: 'ro', Chorvátsko: 'hr', Slovinsko: 'si', 'Veľká Británia': 'gb', USA: 'us', Kanada: 'ca', Brazília: 'br',
   Austrália: 'au', Japonsko: 'jp', Čína: 'cn', Paraguaj: 'py',
 };
-const EVENT_COUNTRIES = ['Slovensko', 'Česko', 'Rakúsko', 'Maďarsko', 'Poľsko', 'Nemecko', 'Francúzsko', 'Španielsko', 'Taliansko', 'Veľká Británia', 'USA', 'Iná'];
+const EVENT_COUNTRIES = ['Slovensko', 'Česko', 'Rakúsko', 'Maďarsko', 'Poľsko', 'Nemecko', 'Francúzsko', 'Španielsko', 'Taliansko', 'Dánsko', 'Veľká Británia', 'USA', 'Iná'];
 const flag = country => {
   const c = COUNTRY_CODES[country];
   return c ? h('img', { class: 'flag', src: `https://flagcdn.com/${c}.svg`, alt: country, title: country, width: 24, height: 18, loading: 'lazy' })
@@ -2168,11 +2171,11 @@ function pagePartners(root, sub) {
       h('img', { src: 'img/stage-dj.webp', alt: 'DJ na mobilnej stage v aute Red Bull', loading: 'lazy', class: 'pt-photo', width: 1400, height: 933 }),
       h('div', {}, h('span', { class: 'mono pt-k' }, 'Pop-up'), h('h2', {}, 'Dostaneme sa hocikam. A veľmi rýchlo.'),
         h('p', {}, 'Event auto s mobilnou DJ stage a zvukom. GOSko postavíme na skateparku, námestí aj na festivale.'),
-        h('ul', { class: 'pt-list' }, h('li', {}, h('b', {}, 'Bratislava. '), 'Samostatný event v skateparku Rača s DJ a afterparty.'), h('li', {}, h('b', {}, 'Žilina. '), 'GOSko ako súčasť festivalu Shred Fest v skateparku Solinky.'))))),
+        h('ul', { class: 'pt-list' }, h('li', {}, h('b', {}, 'Bratislava. '), 'Samostatný event v skateparku Rača s DJ a afterparty.'), h('li', {}, h('b', {}, 'Žilina. '), 'GOSko ako súčasť festivalu Shred Fest v skateparku Solinky.'), h('li', {}, h('b', {}, 'HANGAIR Bratislava. '), 'Indoor GOSko 3, pilot sezóny 2026/27, s celým pavúkom vo všetkých kategóriách.'))))),
 
     h('section', { class: 'sec light' }, h('div', { class: 'wrap' },
       h('span', { class: 'mono pt-k' }, 'Plán 2026/27'),
-      h('h2', {}, 'Pilot v decembri, potom hlavná sezóna'),
+      h('h2', {}, 'Pilot odjazdený, teraz hlavná sezóna'),
       h('p', { class: 'lead' }, 'Tri krajské mestá a finále v Bratislave. Mestá vyberáme spolu s partnermi.'),
       h('ol', { class: 'pt-plan' }, PLAN.map(p => h('li', { class: (p.dark ? 'dark' : '') + (p.red ? ' red' : '') }, h('span', { class: 'mono' }, p.when), h('b', {}, p.title), h('span', {}, p.place), p.note ? h('small', {}, p.note) : null))),
       h('div', { class: 'pt-three small' },
@@ -3124,7 +3127,7 @@ function pageAbout(root) {
       h('section', { class: 'about ab-grid' },
         h('div', { class: 'ab-copy' },
           h('p', { class: 'lead' }, 'Robíme pop-up súťaže po mestách, vedieme rebríček jazdcov a staviame digitálny svet pre skejterov: mapu spotov, 3D dosky a trik mesiaca.'),
-          h('p', {}, 'Začali sme v máji 2026 v Bratislave, v júni nasledovala Žilina na Shred Feste. 5. decembra 2026 štartuje v HANGAIR Bratislava pilot novej sezóny (GOSko 3) a v roku 2027 chceme obísť krajské mestá na Slovensku.'),
+          h('p', {}, 'Začali sme v máji 2026 v Bratislave, v júni nasledovala Žilina na Shred Feste. 5. decembra 2026 sme v HANGAIR Bratislava odjazdili pilot novej sezóny (GOSko 3) a v roku 2027 chceme obísť krajské mestá na Slovensku.'),
           h('ul', { class: 'ab-stats' }, FACTS.slice(0, 4).map(f => h('li', {}, h('b', {}, f.num), h('span', {}, f.label))))),
         h('div', { class: 'ab-pillars' },
           pillar('#/eventy', '01', 'Eventy', 'Kde sme jazdili a kde budeme.'),
@@ -4130,9 +4133,7 @@ function initSwipeBack() {
 }
 
 (async function start() {
-  // bez približovania stránky: iOS ignoruje maximum-scale pri dvoch prstoch, preto gesto zastavíme (okrem mapy a 3D)
-  const zoomOk = t => t && t.closest && t.closest('.map, .picker, canvas, .leaflet-container');
-  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (!zoomOk(e.target)) e.preventDefault(); }, { passive: false }));
+  // stránka sa dá na mobile priblížiť dvoma prstami (prístupnosť), horizontálne posúvanie ostáva zablokované v CSS
   initPwa();
   $('#footer-news').addEventListener('click', () => newsletterDialog('footer'));
   updateMenu();
