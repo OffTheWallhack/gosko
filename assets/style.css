@@ -3298,3 +3298,7 @@ dialog.srch{width:min(560px,calc(100vw - 24px));margin:9vh auto auto;border-radi
 /* výzva na prvej obrazovke úvodky: len na mobile */
 .vh-cta{display:none;margin-top:18px;position:relative;z-index:2}
 @media (max-width:900px){.vh-cta{display:flex;justify-content:center}}
+
+/* vstup do hry Ghoskate, vidí ho len admin */
+.gh-play{display:grid;justify-items:start;gap:7px;margin:16px 0 4px;position:relative;z-index:2}.gh-play[hidden]{display:none}.gh-play small{font-size:.86rem;color:var(--cream);opacity:.85}
+@media (max-width:900px){.gh-play.in-hero{justify-items:center}}

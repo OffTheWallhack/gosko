@@ -1099,6 +1099,7 @@ function pageHome(root) {
     bigGhost,
     h('h1', { class: 'vh-logo' }, h('img', { class: 'vh-word', src: 'img/gosko-wordmark-plain.svg', alt: 'GOSko', width: 426, height: 178 })),
     h('p', { class: 'vh-tag2' }, 'Game of S.K.A.T.E. po Slovensku'),
+    adminPlay('in-hero'),
     /* výzva na prvej obrazovke (na mobile): odber noviniek k sezóne 2027 */
     h('div', { class: 'vh-cta' }, h('button', { class: 'btn primary', type: 'button', onclick: () => newsletterDialog('hero-2027') }, 'Chcem vedieť o sezóne 2027')));
   /* video je pevné pozadie: pri scrollovaní stmavne do čiernej, cez nálepky eventov ešte presvitá,
@@ -3873,6 +3874,14 @@ const gamePage = name => {
   }, ...args);
   GAME_PAGES.add(page); return page;
 };
+/* Nová hra Ghoskate (/ghoskate/hra/): zatiaľ len pre adminov. Tlačidlo sa ukáže až po overení v databáze.
+   Kód hry je na webe zašifrovaný a kľúč vydá databáza len adminovi (migrácia 021). */
+const GAME_PLAY = 'ghoskate/hra/';
+function adminPlay(cls) {
+  const box = h('div', { class: 'gh-play ' + cls, hidden: true }, h('a', { class: 'btn primary cta', href: GAME_PLAY }, 'Hrať Ghoskate', icon('arrow')), h('small', {}, 'Toto tlačidlo vidí len admin.'));
+  const check = () => (store.mode === 'live' ? store.isAdmin() : Promise.resolve(false)).then(ok => { box.hidden = !ok; }).catch(() => { box.hidden = true; });
+  check(); onAuthChange = check; return box;
+}
 function pageGameDemo(root) {
   const feat = (k, t, d) => h('div', { class: 'cm-card soon gd-card' }, h('span', { class: 'mono' }, k), h('b', {}, t), h('span', {}, d));
   root.append(pageHead(h('span', {}, 'Ghoskate ', h('span', { class: 'demo-tag gd-tag' }, 'DEMO')), 'Hra od GOSko. Pripravujeme ju. Toto je ukážka toho, čo v nej bude.'),
@@ -3880,6 +3889,7 @@ function pageGameDemo(root) {
       h('section', { class: 'gd-hero' },
         h('img', { class: 'gd-icon', src: 'icons/ghoskate-192.png', alt: '', width: 96, height: 96 }),
         h('div', {},
+          adminPlay('in-page'),
           h('p', { class: 'lead' }, 'Herná mapa skate spotov na Slovensku. Príď na spot, sprav check-in, zbieraj body a bojuj s crew o územie.'),
           h('p', { class: 'note' }, 'Hra je zatiaľ v príprave. Keď spustíme skúšobnú verziu, dáme ti vedieť medzi prvými.'),
           h('div', { class: 'actions' },
