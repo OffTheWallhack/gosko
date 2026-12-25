@@ -13,12 +13,17 @@ async function open() {
   const { data, error } = await sb.from('ghoskate_access').select('key').eq('id', 'hra').maybeSingle();
   if (error) throw error;
   if (!data) { document.getElementById('in').hidden = true; document.getElementById('in').style.display = 'none'; return say('Tento účet nemá prístup. Hra je zatiaľ len pre adminov.'); }
-  window.GOSKO = { sb, user: session.user };   // hra si tu berie ten istý profil: ducha, dosku, vybavenie a level
+  const key = await crypto.subtle.importKey('raw', bytes(data.key), 'AES-GCM', false, ['decrypt']);
+  const load = async name => {
+    const res = await fetch('/ghoskate/hra/' + name, { cache: 'no-cache' }); if (!res.ok) throw new Error(name + ' ' + res.status);
+    const raw = new Uint8Array(await res.arrayBuffer()), zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, key, raw.subarray(12));
+    return JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  };
+  /* hra si tu berie ten istý profil (ducha, dosku, vybavenie a level) a obrázky parkov do menu */
+  const foto = load('parky.bin').then(f => Object.fromEntries(Object.entries(f).map(([id, b]) => [id, URL.createObjectURL(new Blob([bytes(b)], { type: 'image/webp' }))])));
+  foto.catch(() => {}); window.GOSKO = { sb, user: session.user, foto: () => foto };
   say('Načítavam hru', true);
-  const res = await fetch('/ghoskate/hra/hra.bin', { cache: 'no-cache' }); if (!res.ok) throw new Error('hra.bin ' + res.status);
-  const raw = new Uint8Array(await res.arrayBuffer()), key = await crypto.subtle.importKey('raw', bytes(data.key), 'AES-GCM', false, ['decrypt']);
-  const zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, key, raw.subarray(12));
-  const game = JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  const game = await load('hra.bin');
   const css = document.createElement('style'); css.textContent = game.css;
   document.head.querySelector('style').remove(); document.head.append(css); document.body.innerHTML = game.html;
   const back = document.querySelector('#top p'); if (back) back.innerHTML = '<a href="./" style="color:inherit;pointer-events:auto;display:inline-block;padding:6px 0">Späť na GOSko</a>';
