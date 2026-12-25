@@ -1,6 +1,6 @@
 /* Úprava ducha (Môj profil aj Ghoskate, jeden účet): telo, tvár, veci, tenisky, okolie, výzvy.
    Zamknuté voľby ukazuje so zámkom. V Skúšobni sa dajú obliecť na skúšku; uloží sa len to, čo má človek odomknuté (unlockedGhost). Bez three.js. */
-import { BODY_COLORS, ITEM_COLORS, SHOE_COLORS, PATTERNS, FINISHES, EYE_COLORS, EYE_SHAPES, MOUTHS, FACE_EXTRAS, HEADS, EXTRAS, MARKS, BUDDIES, SCENES, EFFECTS, SHOES, BOARD_EXTRAS, WEAR_PRESETS, EMOTES, LEVELS, FLAGS, FLAG_ITEMS, SPECIALS, CATS, STYLES, ghostOf, DEFAULT_GHOST, isUnlocked, chipOf, unlockHow, itemsOfLock, unlockedGhost } from './ghost.js';
+import { BODY_COLORS, ITEM_COLORS, SHOE_COLORS, GLOVE_COLORS, PATTERNS, FINISHES, EYE_COLORS, EYE_SHAPES, MOUTHS, FACE_EXTRAS, HEADS, EXTRAS, MARKS, BUDDIES, SCENES, EFFECTS, SHOES, BOARD_EXTRAS, WEAR_PRESETS, EMOTES, LEVELS, FLAGS, FLAG_ITEMS, SPECIALS, CATS, STYLES, ghostOf, DEFAULT_GHOST, isUnlocked, chipOf, unlockHow, itemsOfLock, unlockedGhost } from './ghost.js';
 
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -11,8 +11,9 @@ function h(tag, props, ...kids) {
 const TABS = [['telo', 'Telo'], ['tvar', 'Tvár'], ['veci', 'Veci'], ['doska', 'Tenisky'], ['okolie', 'Okolie'], ['vyzvy', 'Výzvy']];
 const CAT_NAMES = { pattern: 'Vzor', finish: 'Povrch', eyes: 'Oči', eyeShape: 'Oči', mouth: 'Ústa', faceExtra: 'Tvár', head: 'Hlava', extra: 'Doplnok', mark: 'Nálepka', buddy: 'Kamoš', scene: 'Scéna', effect: 'Efekt', shoes: 'Tenisky', boardExtra: 'Doska' };
 
-/* root: kam sa editor vykreslí. ghost: nastavenie. inventory: zoznam vecí. onChange(ghost, { full }) sa volá pri každej zmene; onEmote(k); onAuto(bool). */
-export function mountGhostEditor(root, { ghost, inventory = [], level = 1, onChange, onEmote, onAuto, onStyle, autoOn = true } = {}) {
+/* game: true v hre Ghoskate, vtedy pribudnú farby rukavíc (na webe duch ruky nemá).
+   root: kam sa editor vykreslí. ghost: nastavenie. inventory: zoznam vecí. onChange(ghost, { full }) sa volá pri každej zmene; onEmote(k); onAuto(bool). */
+export function mountGhostEditor(root, { ghost, inventory = [], level = 1, onChange, onEmote, onAuto, onStyle, autoOn = true, game = false } = {}) {
   let G = ghostOf(ghost), tab = 'telo', tryMode = false;
   const ctx = () => ({ level, inventory });
   const trying = () => Object.entries(CATS).some(([k, cat]) => !isUnlocked(cat[G[k]], ctx()));
@@ -60,7 +61,7 @@ export function mountGhostEditor(root, { ghost, inventory = [], level = 1, onCha
 
   function render() {
     const keep = pane.scrollTop;
-    tabsEl.replaceChildren(...TABS.map(([k, n]) => h('button', { type: 'button', class: 'ge-tab', role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; render(); pane.scrollTop = 0; } }, n)));
+    tabsEl.replaceChildren(...TABS.map(([k, n]) => h('button', { type: 'button', class: 'ge-tab', role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; render(); pane.scrollTop = 0; } }, game && k === 'doska' ? 'Ruky a nohy' : n)));
     const p = [];
     if (tab === 'telo') {
       p.push(sec('Farba tela', swatches(BODY_COLORS.filter(([, hex]) => BASIC.has(hex.toLowerCase())), G.color, (hex, l) => live('color', hex, l))));
@@ -98,8 +99,9 @@ export function mountGhostEditor(root, { ghost, inventory = [], level = 1, onCha
       if ([G.mark, G.mark2].includes('initials') || G.extra === 'flag') { const inp = h('input', { id: 'ge-ini', class: 'ge-ini', type: 'text', maxlength: 2, value: G.initials, 'aria-label': 'Iniciály' }); inp.addEventListener('input', () => { G.initials = inp.value.toUpperCase().slice(0, 2); emit(false); }); p.push(sec('Iniciály', inp)); }
     }
     if (tab === 'doska') {
+      if (game) p.push(sec('Rukavice', swatches(named(GLOVE_COLORS), G.gloveColor, (hex, l) => live('gloveColor', hex, l), true)), sec('Manžety', swatches(named(ITEM_COLORS), G.cuffColor, (hex, l) => live('cuffColor', hex, l), true)), sec('Farba tenisiek', swatches(named(SHOE_COLORS), G.shoeColor, (hex, l) => live('shoeColor', hex, l), true)));
       p.push(sec('Tenisky na doske', options(SHOES, G.shoes, k => set({ shoes: k }))));
-      if (SHOES[G.shoes].color) p.push(sec('Farba tenisiek', swatches(named(SHOE_COLORS), G.shoeColor, (hex, l) => live('shoeColor', hex, l))));
+      if (SHOES[G.shoes].color && !game) p.push(sec('Farba tenisiek', swatches(named(SHOE_COLORS), G.shoeColor, (hex, l) => live('shoeColor', hex, l))));
       p.push(sec('Doplnok dosky', options(BOARD_EXTRAS, G.boardExtra, k => set({ boardExtra: k }))));
     }
     if (tab === 'okolie') {

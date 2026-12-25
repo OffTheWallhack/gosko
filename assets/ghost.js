@@ -34,6 +34,7 @@ export const WHEEL_COLORS = ['#F3EBDD', '#A01414', '#1b1918', '#39FF14', '#00A8F
 export const TRUCK_COLORS = ['#C9CCD0', '#2B2A2E', '#E2B53C', '#A01414', '#2D6CC0', '#E0A28C'];
 export const SHOE_COLORS = ['#151312', '#F3EBDD', '#A01414', '#2D6CC0', '#7A7772', '#1E6B45', '#E8D6A8', '#EE6FAE'];
 /* lvl = od ktorého levelu; lock = event/vlna (kľúč z FLAGS); win = 8+ */
+export const GLOVE_COLORS = ['#F3EBDD', '#151312', '#A01414', '#FFC61A', '#A3DCF5', '#A6EFC9', '#C4ADFF', '#EE6FAE'];   // rukavice, ktoré má duch v hre Ghoskate
 export const PATTERNS = {
   none: { name: 'Bez vzoru', about: 'Čistá farba.', lvl: 1 },
   stripe: { name: 'Pás', about: 'Pás nad nožičkami ako na doske.', lvl: 1 },
@@ -236,7 +237,7 @@ export const GHOST_SKINS = {
 export const DEFAULT_GHOST = { v: 3, skin: 'classic', style: '3d', color: '#F3EBDD', pattern: 'none', color2: '#A01414', eyes: 'ink', eyeShape: 'logo', mouth: 'logo', faceExtra: 'none', faceColor: '#151312', finish: 'vinyl', outline: true,
   dirt: 0, scuff: 0, stickers: false, seed: 1995, head: 'none', headColor: '#A01414', extra: 'none', extraColor: '#151312', mark: 'none', markColor: '#151312', initials: 'GO',
   mark2: 'none', mark2Color: '#A01414', markSticker: false, tag: 'SK8', buddy: 'none', buddyColor: '#A01414', scene: 'night', effect: 'none',
-  shoes: 'none', shoeColor: '#151312', boardExtra: 'none' };
+  shoes: 'none', shoeColor: '#151312', gloveColor: '#F3EBDD', cuffColor: '#A01414', boardExtra: 'none' };
 export const STYLES = { '3d': { name: '3D', about: 'Hlavný duch, plný model.' }, pixel: { name: 'Pixel', about: 'Ako zo starej hry. Mapa, zoznamy, Reels.' }, ps1: { name: 'PS1', about: 'Retro low-poly. Odomkne sa na leveli 6.', lvl: 6 } };
 export const CATS = { pattern: PATTERNS, finish: FINISHES, eyes: EYE_COLORS, eyeShape: EYE_SHAPES, mouth: MOUTHS, faceExtra: FACE_EXTRAS, head: HEADS, extra: EXTRAS, mark: MARKS, mark2: MARKS, buddy: BUDDIES, scene: SCENES, effect: EFFECTS, shoes: SHOES, boardExtra: BOARD_EXTRAS };
 const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -261,7 +262,7 @@ export function ghostOf(g) {
     head: pick(HEADS, g.head, 'none'), headColor: isHex(g.headColor) ? g.headColor : D.headColor, extra: pick(EXTRAS, g.extra, 'none'), extraColor: isHex(g.extraColor) ? g.extraColor : D.extraColor,
     mark: pick(MARKS, g.mark, 'none'), markColor: isHex(g.markColor) ? g.markColor : D.markColor, initials: ini,
     mark2: pick(MARKS, g.mark2, 'none'), mark2Color: isHex(g.mark2Color) ? g.mark2Color : D.mark2Color, markSticker: !!g.markSticker, tag: tagOf(g.tag), buddy: pick(BUDDIES, g.buddy, 'none'), buddyColor: isHex(g.buddyColor) ? g.buddyColor : D.buddyColor, scene: pick(SCENES, g.scene, 'night'), effect: pick(EFFECTS, g.effect, 'none'),
-    shoes: pick(SHOES, g.shoes, 'none'), shoeColor: isHex(g.shoeColor) ? g.shoeColor : D.shoeColor, boardExtra: pick(BOARD_EXTRAS, g.boardExtra, 'none') };
+    shoes: pick(SHOES, g.shoes, 'none'), shoeColor: isHex(g.shoeColor) ? g.shoeColor : D.shoeColor, gloveColor: isHex(g.gloveColor) ? g.gloveColor : D.gloveColor, cuffColor: isHex(g.cuffColor) ? g.cuffColor : D.cuffColor, boardExtra: pick(BOARD_EXTRAS, g.boardExtra, 'none') };
   // skin sa drží v súlade s farbou (kvôli starému strážcovi v databáze a Ghoskate výberu)
   const match = Object.entries(GHOST_SKINS).find(([k, s]) => s.color.toLowerCase() === out.color.toLowerCase() && !!s.holo === (out.finish === 'holo'));
   out.skin = match ? match[0] : (out.finish === 'holo' ? 'founder' : 'classic');

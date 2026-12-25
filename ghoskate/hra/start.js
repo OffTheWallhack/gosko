@@ -13,6 +13,7 @@ async function open() {
   const { data, error } = await sb.from('ghoskate_access').select('key').eq('id', 'hra').maybeSingle();
   if (error) throw error;
   if (!data) { document.getElementById('in').hidden = true; document.getElementById('in').style.display = 'none'; return say('Tento účet nemá prístup. Hra je zatiaľ len pre adminov.'); }
+  window.GOSKO = { sb, user: session.user };   // hra si tu berie ten istý profil: ducha, dosku, vybavenie a level
   say('Načítavam hru', true);
   const res = await fetch('/ghoskate/hra/hra.bin', { cache: 'no-cache' }); if (!res.ok) throw new Error('hra.bin ' + res.status);
   const raw = new Uint8Array(await res.arrayBuffer()), key = await crypto.subtle.importKey('raw', bytes(data.key), 'AES-GCM', false, ['decrypt']);
